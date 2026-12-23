@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard — RV Academy LMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content">
+        <div id="welcome-banner" class="panel" style="margin-bottom:20px;background:linear-gradient(120deg,#121720 0%,#192231 100%);border-color:rgba(229,169,60,0.35);"></div>
+
+        <div class="kpi-grid" id="std-kpis"></div>
+
+        <div class="grid-main-side">
+          <div style="display:grid;gap:18px;">
+            <section class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">My Unlocked Courses</h2>
+                <a href="player.html" class="btn btn-amber btn-sm">Continue Watching →</a>
+              </div>
+              <div id="my-courses" style="display:grid;gap:14px;"></div>
+            </section>
+          </div>
+
+          <div style="display:grid;gap:18px;align-content:start;">
+            <section class="panel" id="live-card">
+              <div class="panel-head" style="margin-bottom:10px;">
+                <h2 class="panel-title">Next Live Session</h2>
+                <span class="badge badge-coral">LIVE</span>
+              </div>
+              <div id="live-session-body"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head" style="margin-bottom:10px;">
+                <h2 class="panel-title">Announcements</h2>
+              </div>
+              <div id="ann-list" style="display:grid;gap:10px;"></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell } from '../assets/js/auth-guard.js';
+    import { loadDB, getAllLessonsForCourse, getStudentProgress, getCommissionTierRate } from '../assets/js/data-store.js';
+
+    const user = requireAuth('student');
+    if (!user) throw new Error('Unauthorized');
+
+    renderAppShell({ role: 'student', activePage: 'dashboard', title: 'Student Dashboard', user });
+
+    const db = loadDB();
+    const prog = getStudentProgress(user, db);
+    const enrolled = (db.courses || []).filter(c => (user.enrolledCourseIds || []).includes(c.id));
+    const tier = getCommissionTierRate(user, db);
+
+    document.getElementById('welcome-banner').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+        <div>
+          <div class="mono text-amber" style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;">Welcome Back • ${user.studentCode}</div>
+          <h1 style="font-size:1.55rem;margin:4px 0;">ආයුබෝවන්, ${user.fullName}!</h1>
+          <p class="muted" style="font-size:0.9rem;">ඔබේ overall course progress එක <strong class="mono text-emerald">${prog.percent}% Completed</strong> (${prog.completedLessons}/${prog.totalLessons} lessons).</p>
+        </div>
+        <a href="player.html" class="btn btn-amber">▶ Continue Watching</a>
+      </div>
+    `;
+
+    document.getElementById('std-kpis').innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">Overall Progress</div>
+        <div class="kpi-value text-emerald">${prog.percent}%</div>
+        <div class="kpi-sub">${prog.completedLessons} of ${prog.totalLessons} lessons done</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Unlocked Courses</div>
+        <div class="kpi-value">${enrolled.length}</div>
+        <div class="kpi-sub">Active LMS Access</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Affiliate Tier</div>
+        <div class="kpi-value text-amber">${tier}%</div>
+        <div class="kpi-sub">Code: <span class="mono">${user.studentCode}</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Certificate Status</div>
+        <div class="kpi-value" style="font-size:1.25rem;margin-top:10px;">${prog.percent >= 100 ? '<span class="text-emerald">UNLOCKED</span>' : '<span class="muted">LOCKED</span>'}</div>
+        <div class="kpi-sub">${prog.percent >= 100 ? '<a href="certificate.html" class="text-amber">Download PDF →</a>' : 'Complete 100% to unlock'}</div>
+      </div>
+    `;
+
+    const completedSet = new Set(user.completedLessonIds || []);
+    document.getElementById('my-courses').innerHTML = enrolled.length ? enrolled.map(c => {
+      const lessons = getAllLessonsForCourse(c);
+      const done = lessons.filter(l => completedSet.has(l.id)).length;
+      const pct = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
+      const nextLesson = lessons.find(l => !completedSet.has(l.id)) || lessons[0];
+      return `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <span class="badge ${c.track === 'crypto' ? 'badge-amber' : 'badge-cobalt'}">${c.track}</span>
+              <h3 style="font-size:1.08rem;margin-top:6px;">${c.title}</h3>
+            </div>
+            <span class="mono" style="font-size:0.9rem;font-weight:700;">${pct}%</span>
+          </div>
+          <div class="progress-track" style="margin-bottom:10px;">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span class="mono muted" style="font-size:0.75rem;">${done}/${lessons.length} Lessons Completed</span>
+            <a href="player.html?course=${c.id}&lesson=${nextLesson?.id || ''}" class="btn btn-ghost btn-sm">Open Course →</a>
+          </div>
+        </div>
+      `;
+    }).join('') : `<div class="muted">No courses assigned yet. Contact RV Academy Admin.</div>`;
+
+    // Next Live Session
+    const live = (db.announcements || []).find(a => a.isActive && a.category === 'live');
+    const liveBody = document.getElementById('live-session-body');
+    if (live) {
+      liveBody.innerHTML = `
+        <h3 style="font-size:1rem;margin-bottom:6px;">${live.title}</h3>
+        <p class="muted" style="font-size:0.86rem;margin-bottom:12px;">${live.message}</p>
+        <div class="mono text-amber" id="live-countdown" style="font-size:0.92rem;margin-bottom:12px;">Calculating countdown...</div>
+        ${live.liveLink ? `<a href="${live.liveLink}" target="_blank" rel="noopener" class="btn btn-amber btn-sm" style="width:100%;">Join Zoom / Meet Session →</a>` : ''}
+      `;
+      const tick = () => {
+        const cd = document.getElementById('live-countdown');
+        if (!cd || !live.liveDatetime) return;
+        const diff = new Date(live.liveDatetime).getTime() - Date.now();
+        if (diff <= 0) { cd.textContent = 'LIVE NOW / Session Time Reached'; return; }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        cd.textContent = `Starts in: ${d}d ${h}h ${m}m`;
+      };
+      tick();
+      setInterval(tick, 30000);
+    } else {
+      liveBody.innerHTML = `<p class="muted" style="font-size:0.86rem;">No live session scheduled right now.</p>`;
+    }
+
+    // Announcements
+    const activeAnns = (db.announcements || []).filter(a => a.isActive);
+    document.getElementById('ann-list').innerHTML = activeAnns.map(a => `
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <strong style="font-size:0.88rem;">${a.title}</strong>
+          <span class="badge ${a.category === 'urgent' ? 'badge-coral' : a.category === 'live' ? 'badge-amber' : 'badge-muted'}">${a.category}</span>
+        </div>
+        <p class="muted" style="font-size:0.82rem;">${a.message}</p>
+      </div>
+    `).join('') || `<p class="muted">No announcements yet.</p>`;
+  </script>
+</body>
+</html>

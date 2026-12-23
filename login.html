@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Login — RV Academy</title>
+  <meta name="description" content="Secure student portal login for RV Academy LMS." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/app.css" />
+</head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:24px;background:radial-gradient(circle at top right, rgba(229,169,60,0.08), transparent 40%), #0B0E13;">
+
+  <div style="width:100%;max-width:440px;">
+    <a href="index.html" style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:24px;">
+      <span class="s-mark" style="width:38px;height:38px;font-size:0.9rem;">RV</span>
+      <div>
+        <strong style="font-size:1.25rem;display:block;line-height:1.1;">RV Academy</strong>
+        <span class="mono muted" style="font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;">Secure LMS Portal</span>
+      </div>
+    </a>
+
+    <div class="panel" style="padding:28px;">
+      <div id="login-alert" style="display:none;"></div>
+
+      <h1 style="font-size:1.3rem;margin-bottom:4px;">Sign In to Portal</h1>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:20px;">ඔබට ලබා දුන් Email/Student Code සහ Password භාවිතා කරලා login වෙන්න.</p>
+
+      <form id="login-form">
+        <div class="field">
+          <label>Email or Student Code</label>
+          <input type="text" id="lg-id" required placeholder="e.g. RVA0042 or you@example.com" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="lg-pw" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-amber" style="width:100%;padding:11px;font-size:0.94rem;margin-top:6px;">Login →</button>
+      </form>
+    </div>
+
+    <div style="text-align:center;margin-top:18px;font-size:0.84rem;" class="muted">
+      <a href="index.html" style="color:var(--amber);">← Back to Website</a>
+      <span style="margin:0 8px;">•</span>
+      <a href="courses.html">Need Access? Enroll</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { APP_CONFIG } from './assets/js/config.js';
+    import { loadDB, saveDB, addAuditLog, uid } from './assets/js/data-store.js';
+
+    const alertEl = document.getElementById('login-alert');
+    function showAlert(msg, type = 'coral') {
+      alertEl.className = `alert alert-${type}`;
+      alertEl.textContent = msg;
+      alertEl.style.display = 'block';
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const reason = params.get('reason');
+    if (reason === 'session_replaced') {
+      showAlert('වෙනත් device එකකින් ඔබගේ account එකට login වූ නිසා මේ session එක logout විය (Single-Device Security).', 'amber');
+    } else if (reason === 'suspended') {
+      showAlert('ඔබගේ account එක තාවකාලිකව suspend කර ඇත. Support අමතන්න.', 'coral');
+    } else if (reason === 'maintenance') {
+      showAlert('RV Academy LMS එක දැනට Maintenance Mode එකේ පවතී. කරුණාකර සුළු වේලාවකින් නැවත උත්සාහ කරන්න.', 'amber');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idVal = document.getElementById('lg-id').value.trim().toLowerCase();
+      const pwVal = document.getElementById('lg-pw').value;
+
+      const db = loadDB();
+      const user = db.users.find(
+        u => u.email.toLowerCase() === idVal || (u.studentCode || '').toLowerCase() === idVal
+      );
+
+      if (!user || user.password !== pwVal) {
+        showAlert('වැරදි Email/Student Code හෝ Password එකක්. නැවත පරීක්ෂා කරන්න.', 'coral');
+        return;
+      }
+
+      if (user.status === 'suspended' && user.role !== 'admin') {
+        showAlert('මෙම student account එක suspend කර ඇත. Support අමතන්න.', 'coral');
+        return;
+      }
+
+      if (db.settings.maintenanceMode && user.role !== 'admin') {
+        showAlert('System එක දැනට Maintenance Mode එකේ ඇත. කරුණාකර පසුව උත්සාහ කරන්න.', 'amber');
+        return;
+      }
+
+      const deviceId = uid('dev');
+      user.activeDeviceId = deviceId;
+      user.activeDeviceInfo = navigator.userAgent.includes('Mobile') ? 'Mobile Browser' : 'Desktop Browser';
+      user.lastLoginAt = new Date().toISOString();
+      saveDB(db);
+
+      localStorage.setItem(APP_CONFIG.SESSION_KEY, JSON.stringify({
+        userId: user.id,
+        role: user.role,
+        deviceId,
+        loginAt: new Date().toISOString()
+      }));
+
+      addAuditLog('USER_LOGIN', `${user.fullName} (${user.studentCode}) logged in as ${user.role}.`, 'info', user);
+
+      if (user.role === 'admin') {
+        window.location.href = 'admin/dashboard.html';
+      } else if (user.mustChangePassword) {
+        window.location.href = 'student/profile.html?first_login=1';
+      } else {
+        window.location.href = 'student/dashboard.html';
+      }
+    });
+  </script>
+</body>
+</html>

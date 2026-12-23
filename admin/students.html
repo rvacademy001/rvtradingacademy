@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Provisioning — RV Academy Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content" style="display:grid;gap:20px;">
+
+        <!-- Create Student Form -->
+        <section class="panel">
+          <div class="panel-head"><h2 class="panel-title">Manual Student Provisioning (+ Add Student)</h2></div>
+          <form id="create-student-form">
+            <div class="grid-3">
+              <div class="field"><label>Full Name *</label><input type="text" id="st-name" required placeholder="e.g. Sahan Madhushanka" /></div>
+              <div class="field"><label>Email *</label><input type="email" id="st-email" required placeholder="student@example.com" /></div>
+              <div class="field"><label>Phone / WhatsApp *</label><input type="tel" id="st-phone" required placeholder="+94 77 123 4567" /></div>
+              <div class="field"><label>Temp Password *</label><input type="text" id="st-pw" required value="rva2026" class="mono" /></div>
+              <div class="field"><label>Referred By (Dropdown)</label><select id="st-ref"></select></div>
+              <div class="field"><label>Expiry Date</label><input type="date" id="st-exp" value="2027-12-31" /></div>
+            </div>
+            <div class="field">
+              <label>Assign Courses</label>
+              <div id="st-courses-checks" style="display:flex;flex-wrap:wrap;gap:12px;"></div>
+            </div>
+            <button type="submit" class="btn btn-amber">Create Student Account →</button>
+          </form>
+        </section>
+
+        <!-- Students Table -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">All Students</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="search" id="search-st" placeholder="Search name, code, email..." style="background:var(--bg);border:1px solid var(--border-strong);padding:7px 12px;border-radius:6px;color:var(--text);" />
+              <select id="filter-status" style="background:var(--bg);border:1px solid var(--border-strong);padding:7px 10px;border-radius:6px;color:var(--text);">
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Code</th><th>Student</th><th>Courses</th><th>Referred By</th><th>Device</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="students-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
+    import { loadDB, saveDB, addAuditLog, uid } from '../assets/js/data-store.js';
+
+    const admin = requireAuth('admin');
+    if (!admin) throw new Error('Unauthorized');
+    renderAppShell({ role: 'admin', activePage: 'students', title: 'Student Access Control', user: admin });
+
+    function populateFormOptions() {
+      const db = loadDB();
+      const refSel = document.getElementById('st-ref');
+      const existing = db.users.filter(u => u.role === 'student');
+      refSel.innerHTML = `<option value="">None (Direct)</option>` + existing.map(u => `<option value="${u.studentCode}">${u.studentCode} — ${u.fullName}</option>`).join('');
+
+      document.getElementById('st-courses-checks').innerHTML = (db.courses || []).map(c => `
+        <label style="display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.84rem;">
+          <input type="checkbox" class="assign-crs" value="${c.id}" ${c.track === 'forex' ? 'checked' : ''} /> ${c.title}
+        </label>
+      `).join('');
+    }
+
+    function renderTable() {
+      const db = loadDB();
+      const q = document.getElementById('search-st').value.trim().toLowerCase();
+      const stFilter = document.getElementById('filter-status').value;
+
+      const list = db.users
+        .filter(u => u.role === 'student')
+        .filter(u => stFilter === 'all' || u.status === stFilter)
+        .filter(u => !q || u.fullName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.studentCode.toLowerCase().includes(q));
+
+      document.getElementById('students-tbody').innerHTML = list.map(u => `
+        <tr>
+          <td class="mono text-amber">${u.studentCode}</td>
+          <td><strong>${u.fullName}</strong><div class="mono muted" style="font-size:0.74rem;">${u.email}</div></td>
+          <td style="font-size:0.8rem;">${(u.enrolledCourseIds || []).length} course(s)</td>
+          <td class="mono muted">${u.referredBy || '—'}</td>
+          <td style="font-size:0.78rem;">${u.activeDeviceId ? u.activeDeviceInfo || 'Bound' : '<span class="muted">Free</span>'}</td>
+          <td><span class="badge ${u.status === 'active' ? 'badge-emerald' : 'badge-coral'}">${u.status}</span></td>
+          <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-ghost btn-sm" data-act="toggle" data-id="${u.id}">${u.status === 'active' ? 'Suspend' : 'Unsuspend'}</button>
+              <button class="btn btn-ghost btn-sm" data-act="reset-dev" data-id="${u.id}">Reset Device</button>
+              <button class="btn btn-ghost btn-sm" data-act="reset-pw" data-id="${u.id}">Reset PW</button>
+            </div>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="7" class="muted">No students found.</td></tr>`;
+
+      document.querySelectorAll('[data-act]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const db2 = loadDB();
+          const target = db2.users.find(x => x.id === btn.dataset.id);
+          if (!target) return;
+          if (btn.dataset.act === 'toggle') {
+            target.status = target.status === 'active' ? 'suspended' : 'active';
+            addAuditLog('STUDENT_STATUS_CHANGED', `${target.studentCode} set to ${target.status}`, 'warning', admin);
+            showAppToast(`${target.studentCode} is now ${target.status}.`);
+          } else if (btn.dataset.act === 'reset-dev') {
+            target.activeDeviceId = null;
+            addAuditLog('DEVICE_RESET', `Active device cleared for ${target.studentCode}`, 'info', admin);
+            showAppToast(`Active device reset for ${target.studentCode}.`);
+          } else if (btn.dataset.act === 'reset-pw') {
+            target.password = 'temp123';
+            target.mustChangePassword = true;
+            addAuditLog('PASSWORD_RESET', `Temp password issued for ${target.studentCode}`, 'warning', admin);
+            showAppToast(`Password reset to "temp123" (must change on next login).`);
+          }
+          saveDB(db2);
+          renderTable();
+        });
+      });
+    }
+
+    document.getElementById('create-student-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const db = loadDB();
+      const count = db.users.filter(u => u.role === 'student').length + 45;
+      const code = `RVA${String(count).padStart(4, '0')}`;
+      const assigned = [...document.querySelectorAll('.assign-crs:checked')].map(c => c.value);
+
+      const newU = {
+        id: uid('usr'),
+        studentCode: code,
+        fullName: document.getElementById('st-name').value.trim(),
+        email: document.getElementById('st-email').value.trim(),
+        phone: document.getElementById('st-phone').value.trim(),
+        password: document.getElementById('st-pw').value.trim(),
+        role: 'student',
+        status: 'active',
+        mustChangePassword: true,
+        enrolledCourseIds: assigned,
+        completedLessonIds: [],
+        referredBy: document.getElementById('st-ref').value || null,
+        customCommissionRate: null,
+        activeDeviceId: null,
+        activeDeviceInfo: '',
+        lastLoginAt: null,
+        lastIp: '—',
+        expiryDate: document.getElementById('st-exp').value,
+        bankDetails: '',
+        usdtAddress: '',
+        receipts: []
+      };
+      db.users.unshift(newU);
+      saveDB(db);
+      addAuditLog('STUDENT_CREATED', `Created ${newU.fullName} (${code}) with ${assigned.length} course(s).`, 'info', admin);
+      showAppToast(`Student created! Code: ${code}`);
+      e.target.reset();
+      populateFormOptions();
+      renderTable();
+    });
+
+    document.getElementById('search-st').addEventListener('input', renderTable);
+    document.getElementById('filter-status').addEventListener('change', renderTable);
+
+    populateFormOptions();
+    renderTable();
+  </script>
+</body>
+</html>

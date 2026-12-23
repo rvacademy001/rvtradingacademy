@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Courses, Google Drive Videos &amp; Software — RV Academy Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content" style="display:grid;gap:20px;">
+
+        <div class="alert alert-emerald" style="margin-bottom:0;">
+          <strong>Auto-Sync Active:</strong> මෙතැනින් lesson එකක් හෝ course එකක් add/delete කළ ගමන් <code class="mono">index.html</code>, <code class="mono">courses.html</code>, <code class="mono">student/dashboard.html</code>, සහ <code class="mono">student/player.html</code> වල ඉබේම update වෙනවා!
+        </div>
+
+        <!-- Add New Lesson (with Google Drive Auto FILE_ID extractor) -->
+        <section class="panel">
+          <div class="panel-head"><h2 class="panel-title">+ Add New Lesson (Google Drive Auto-Embed)</h2></div>
+          <form id="add-lesson-form">
+            <div class="grid-3">
+              <div class="field"><label>Course *</label><select id="ls-course" required></select></div>
+              <div class="field"><label>Module *</label><select id="ls-module" required></select></div>
+              <div class="field"><label>Duration (e.g. 24:10)</label><input type="text" id="ls-dur" value="18:00" class="mono" /></div>
+              <div class="field" style="grid-column:span 2;"><label>Lesson Title *</label><input type="text" id="ls-title" required placeholder="e.g. Smart Money Order Blocks" /></div>
+              <div class="field"><label>PDF Notes Title</label><input type="text" id="ls-pdf" placeholder="e.g. Order Block Sheet.pdf" /></div>
+            </div>
+            <div class="field">
+              <label>Google Drive Video Share Link or FILE_ID *</label>
+              <input type="text" id="ls-gdrive" required placeholder="https://drive.google.com/file/d/1ABC123xyz.../view" class="mono" />
+              <div class="mono text-emerald" id="extracted-id-preview" style="font-size:0.75rem;margin-top:4px;">Extracted FILE_ID: —</div>
+            </div>
+            <div class="field">
+              <label>Lesson Summary</label>
+              <textarea id="ls-summary" rows="2" placeholder="Short description for students..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-amber">Add Lesson &amp; Sync Site →</button>
+          </form>
+        </section>
+
+        <!-- Existing Courses & Modules List -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Courses, Modules &amp; Lessons</h2>
+          </div>
+          <div id="courses-manager-list" style="display:grid;gap:16px;"></div>
+        </section>
+
+        <!-- Software Downloads Manager (for student/tools.html) -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Software &amp; Downloads Manager (student/tools.html)</h2>
+            <span class="badge badge-cobalt">TOOLS SYNC</span>
+          </div>
+          <form id="sw-form" style="margin-bottom:18px;">
+            <div class="grid-3">
+              <div class="field"><label>Software / Template Name *</label><input type="text" id="sw-name" required placeholder="e.g. RV Risk Engine v2.2" /></div>
+              <div class="field"><label>Version / Platform</label><input type="text" id="sw-platform" value="Windows / MT5" /></div>
+              <div class="field"><label>Category</label><select id="sw-cat"><option value="software">Software</option><option value="journal">Journal</option><option value="indicator">Indicator</option></select></div>
+            </div>
+            <div class="field"><label>Download URL *</label><input type="url" id="sw-url" required placeholder="https://drive.google.com/..." class="mono" /></div>
+            <div class="field"><label>Description</label><input type="text" id="sw-desc" placeholder="Short description..." /></div>
+            <button type="submit" class="btn btn-emerald btn-sm">+ Add / Publish Download Link</button>
+          </form>
+          <div id="sw-admin-list" style="display:grid;gap:10px;"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
+    import { loadDB, saveDB, addAuditLog, extractGDriveFileId, uid } from '../assets/js/data-store.js';
+
+    const admin = requireAuth('admin');
+    if (!admin) throw new Error('Unauthorized');
+    renderAppShell({ role: 'admin', activePage: 'courses', title: 'Courses & Video Manager', user: admin });
+
+    const gInput = document.getElementById('ls-gdrive');
+    gInput.addEventListener('input', () => {
+      const id = extractGDriveFileId(gInput.value);
+      document.getElementById('extracted-id-preview').textContent = id ? `Extracted FILE_ID: ${id}` : 'Extracted FILE_ID: (paste a valid Drive link)';
+    });
+
+    function populateSelectors() {
+      const db = loadDB();
+      const cSel = document.getElementById('ls-course');
+      const mSel = document.getElementById('ls-module');
+      const prevC = cSel.value;
+      cSel.innerHTML = db.courses.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+      if (prevC && db.courses.some(c => c.id === prevC)) cSel.value = prevC;
+      const activeC = db.courses.find(c => c.id === cSel.value) || db.courses[0];
+      mSel.innerHTML = (activeC?.modules || []).map(m => `<option value="${m.id}">${m.title}</option>`).join('');
+    }
+
+    document.getElementById('ls-course').addEventListener('change', () => {
+      const db = loadDB();
+      const c = db.courses.find(x => x.id === document.getElementById('ls-course').value);
+      document.getElementById('ls-module').innerHTML = (c?.modules || []).map(m => `<option value="${m.id}">${m.title}</option>`).join('');
+    });
+
+    function renderCourses() {
+      const db = loadDB();
+      document.getElementById('courses-manager-list').innerHTML = db.courses.map(c => `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <div>
+              <span class="badge ${c.track === 'crypto' ? 'badge-amber' : 'badge-cobalt'}">${c.track}</span>
+              <strong style="margin-left:8px;font-size:1.05rem;">${c.title}</strong>
+            </div>
+            <span class="mono muted" style="font-size:0.78rem;">${c.modules.length} Modules</span>
+          </div>
+          ${c.modules.map(m => `
+            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+              <div class="mono text-amber" style="font-size:0.8rem;margin-bottom:6px;">${m.title}</div>
+              <div style="display:grid;gap:6px;">
+                ${m.lessons.map(l => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:6px;font-size:0.84rem;">
+                    <span>▶ ${l.title} <span class="mono muted" style="font-size:0.72rem;">(${l.duration} • ID: ${l.gdriveFileId || '—'})</span></span>
+                    <button class="btn btn-ghost btn-sm" style="color:var(--coral);" data-del-lsn="${l.id}" data-crs="${c.id}" data-mod="${m.id}">Delete</button>
+                  </div>
+                `).join('') || `<div class="muted" style="font-size:0.8rem;">No lessons in this module.</div>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-del-lsn]').forEach(b => {
+        b.addEventListener('click', () => {
+          const db2 = loadDB();
+          const c = db2.courses.find(x => x.id === b.dataset.crs);
+          const m = c?.modules.find(x => x.id === b.dataset.mod);
+          if (m) {
+            m.lessons = m.lessons.filter(l => l.id !== b.dataset.delLsn);
+            saveDB(db2);
+            addAuditLog('LESSON_DELETED', `Removed lesson ${b.dataset.delLsn} from ${c.title}`, 'warning', admin);
+            showAppToast('Lesson removed & synced!');
+            renderCourses();
+          }
+        });
+      });
+
+      // Render Software List
+      document.getElementById('sw-admin-list').innerHTML = (db.softwareDownloads || []).map(sw => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--border);padding:10px 14px;border-radius:6px;">
+          <div>
+            <strong>${sw.name}</strong> <span class="badge badge-muted">${sw.category}</span>
+            <div class="mono muted" style="font-size:0.74rem;word-break:break-all;">${sw.platform} • ${sw.downloadUrl}</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" style="color:var(--coral);" data-del-sw="${sw.id}">Delete</button>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-del-sw]').forEach(b => {
+        b.addEventListener('click', () => {
+          const db2 = loadDB();
+          db2.softwareDownloads = (db2.softwareDownloads || []).filter(x => x.id !== b.dataset.delSw);
+          saveDB(db2);
+          showAppToast('Download item removed.');
+          renderCourses();
+        });
+      });
+    }
+
+    document.getElementById('add-lesson-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const db = loadDB();
+      const c = db.courses.find(x => x.id === document.getElementById('ls-course').value);
+      const m = c?.modules.find(x => x.id === document.getElementById('ls-module').value);
+      if (!c || !m) return;
+      const gUrl = document.getElementById('ls-gdrive').value.trim();
+      const fileId = extractGDriveFileId(gUrl);
+
+      m.lessons.push({
+        id: uid('lsn'),
+        title: document.getElementById('ls-title').value.trim(),
+        duration: document.getElementById('ls-dur').value.trim() || '15:00',
+        gdriveUrl: gUrl,
+        gdriveFileId: fileId,
+        pdfTitle: document.getElementById('ls-pdf').value.trim(),
+        pdfUrl: '#pdf-note',
+        summary: document.getElementById('ls-summary').value.trim(),
+        quiz: []
+      });
+      saveDB(db);
+      addAuditLog('LESSON_ADDED', `Added "${document.getElementById('ls-title').value}" to ${c.title}`, 'info', admin);
+      showAppToast('Lesson added! Auto-synced to Public & Student LMS.');
+      e.target.reset();
+      document.getElementById('extracted-id-preview').textContent = 'Extracted FILE_ID: —';
+      renderCourses();
+    });
+
+    document.getElementById('sw-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const db = loadDB();
+      db.softwareDownloads = db.softwareDownloads || [];
+      db.softwareDownloads.unshift({
+        id: uid('sw'),
+        name: document.getElementById('sw-name').value.trim(),
+        version: 'Latest',
+        platform: document.getElementById('sw-platform').value.trim(),
+        category: document.getElementById('sw-cat').value,
+        downloadUrl: document.getElementById('sw-url').value.trim(),
+        description: document.getElementById('sw-desc').value.trim()
+      });
+      saveDB(db);
+      addAuditLog('SOFTWARE_UPDATED', `Published download link: ${document.getElementById('sw-name').value}`, 'info', admin);
+      showAppToast('Software download published to Student Tools!');
+      e.target.reset();
+      renderCourses();
+    });
+
+    populateSelectors();
+    renderCourses();
+  </script>
+</body>
+</html>

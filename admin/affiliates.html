@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Affiliate Control &amp; Payouts — RV Academy Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content" style="display:grid;gap:20px;">
+
+        <!-- Top Performers Leaderboard -->
+        <section class="panel">
+          <div class="panel-head"><h2 class="panel-title">Affiliate Leaderboard &amp; Custom Rate Override</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Student</th><th>Code</th><th>Clicks</th><th>Sales</th><th>Current Rate</th><th>Override %</th></tr></thead>
+              <tbody id="leaderboard-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Fraud Flags & Sales Approval -->
+        <section class="panel">
+          <div class="panel-head"><h2 class="panel-title">Affiliate Sales &amp; Fraud Flag Review</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Referrer</th><th>Buyer</th><th>Course</th><th>Commission</th><th>Flag / Status</th><th>Actions</th></tr></thead>
+              <tbody id="sales-admin-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Payout Requests -->
+        <section class="panel">
+          <div class="panel-head"><h2 class="panel-title">Payout Requests</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Student</th><th>Amount</th><th>Method</th><th>Account Details</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="payouts-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
+    import { loadDB, saveDB, addAuditLog, getCommissionTierRate, fmtLKR } from '../assets/js/data-store.js';
+
+    const admin = requireAuth('admin');
+    if (!admin) throw new Error('Unauthorized');
+    renderAppShell({ role: 'admin', activePage: 'affiliates', title: 'Affiliates & Payouts', user: admin });
+
+    function render() {
+      const db = loadDB();
+      const students = db.users.filter(u => u.role === 'student');
+
+      document.getElementById('leaderboard-body').innerHTML = students.map(u => {
+        const clicks = db.affiliateClicks[u.studentCode] || 0;
+        const sales = (db.affiliateSales || []).filter(s => s.referrerCode === u.studentCode && (s.status === 'approved' || s.status === 'paid')).length;
+        const rate = getCommissionTierRate(u, db);
+        return `
+          <tr>
+            <td><strong>${u.fullName}</strong></td>
+            <td class="mono text-amber">${u.studentCode}</td>
+            <td class="mono">${clicks}</td>
+            <td class="mono text-emerald">${sales}</td>
+            <td class="mono">${rate}%</td>
+            <td>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="number" min="0" max="60" placeholder="%" value="${u.customCommissionRate ?? ''}" data-rate-id="${u.id}" style="width:70px;background:var(--bg);border:1px solid var(--border-strong);border-radius:4px;padding:4px 6px;color:var(--text);" class="mono" />
+                <button class="btn btn-ghost btn-sm" data-save-rate="${u.id}">Save</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('sales-admin-body').innerHTML = (db.affiliateSales || []).map(s => `
+        <tr>
+          <td class="mono text-amber">${s.referrerCode}</td>
+          <td>${s.buyerName}</td>
+          <td>${s.courseName}</td>
+          <td class="mono">${fmtLKR(s.commissionAmount)}</td>
+          <td>
+            ${s.fraudFlag ? `<span class="badge badge-coral">FRAUD FLAG</span><div class="muted" style="font-size:0.72rem;">${s.fraudReason}</div>` : `<span class="badge ${s.status === 'approved' ? 'badge-emerald' : s.status === 'rejected' ? 'badge-coral' : 'badge-amber'}">${s.status}</span>`}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-emerald btn-sm" data-sale-act="approved" data-sid="${s.id}">Approve</button>
+              <button class="btn btn-coral btn-sm" data-sale-act="rejected" data-sid="${s.id}">Reject</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('payouts-body').innerHTML = (db.payoutRequests || []).map(p => `
+        <tr>
+          <td><strong>${p.studentName}</strong> <span class="mono muted">${p.studentCode}</span></td>
+          <td class="mono text-emerald">${fmtLKR(p.amount)}</td>
+          <td class="mono">${p.method.toUpperCase()}</td>
+          <td style="font-size:0.8rem;">${p.accountDetails}</td>
+          <td><span class="badge ${p.status === 'paid' ? 'badge-emerald' : 'badge-amber'}">${p.status}</span> ${p.receiptRef ? `<span class="mono muted" style="font-size:0.72rem;">(${p.receiptRef})</span>` : ''}</td>
+          <td>
+            ${p.status === 'pending' ? `<button class="btn btn-amber btn-sm" data-mark-paid="${p.id}">Mark as Paid</button>` : '<span class="muted">—</span>'}
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="muted">No payout requests.</td></tr>`;
+
+      document.querySelectorAll('[data-save-rate]').forEach(b => {
+        b.addEventListener('click', () => {
+          const inp = document.querySelector(`[data-rate-id="${b.dataset.saveRate}"]`);
+          const db2 = loadDB();
+          const u = db2.users.find(x => x.id === b.dataset.saveRate);
+          if (!u) return;
+          u.customCommissionRate = inp.value === '' ? null : Number(inp.value);
+          saveDB(db2);
+          showAppToast(`Custom rate saved for ${u.studentCode}.`);
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-sale-act]').forEach(b => {
+        b.addEventListener('click', () => {
+          const db2 = loadDB();
+          const s = db2.affiliateSales.find(x => x.id === b.dataset.sid);
+          if (!s) return;
+          s.status = b.dataset.saleAct;
+          if (b.dataset.saleAct === 'approved') s.fraudFlag = false;
+          saveDB(db2);
+          addAuditLog('AFFILIATE_SALE_REVIEWED', `Sale ${s.id} marked ${s.status}`, 'info', admin);
+          showAppToast(`Sale marked as ${s.status}.`);
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-mark-paid]').forEach(b => {
+        b.addEventListener('click', () => {
+          const ref = prompt('Enter Bank / USDT Transfer Receipt Reference:');
+          if (!ref) return;
+          const db2 = loadDB();
+          const p = db2.payoutRequests.find(x => x.id === b.dataset.markPaid);
+          if (!p) return;
+          p.status = 'paid';
+          p.receiptRef = ref;
+          saveDB(db2);
+          addAuditLog('PAYOUT_PAID', `Paid ${fmtLKR(p.amount)} to ${p.studentCode} (Ref: ${ref})`, 'info', admin);
+          showAppToast('Payout marked as Paid!');
+          render();
+        });
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>

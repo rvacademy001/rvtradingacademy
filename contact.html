@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact &amp; Support — RV Academy</title>
+  <meta name="description" content="Contact RV Academy for course inquiries, payment assistance, or technical LMS support. Direct WhatsApp & FAQ available." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/public.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">RV</span>
+        <span>RV Academy<span class="brand-sub">Quant Blueprint LMS</span></span>
+      </a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="courses.html">Courses</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html" class="active">Contact</a></li>
+        <li><a href="legal.html">Legal</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-outline btn-sm">Login</a>
+        <a href="courses.html" class="btn btn-primary btn-sm">Enroll Now</a>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow"><span class="eyebrow-dot"></span>Support Desk</div>
+          <h1>Contact RV Academy.</h1>
+          <p>Course ගැන හෝ LMS technical ප්‍රශ්න තියෙනවා නම් පහත form එක පුරවන්න. ඔබේ පණිවිඩය කෙළින්ම Admin Q&amp;A Inbox එකට ලැබෙනවා.</p>
+        </div>
+
+        <div class="bento-grid" style="align-items:start;">
+          <div class="card">
+            <h2 style="font-size:1.25rem;margin-bottom:16px;">Send a Message</h2>
+            <div id="contact-success" class="alert alert-success" style="display:none;">
+              ස්තුතියි! ඔබේ පණිවිඩය RV Academy Admin inbox එකට සාර්ථකව යැවුණා. ඉක්මනින්ම reply කරන්නම්.
+            </div>
+            <form id="contact-form">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Your Name *</label>
+                  <input type="text" id="ct-name" required placeholder="Full Name" />
+                </div>
+                <div class="field">
+                  <label>Email *</label>
+                  <input type="email" id="ct-email" required placeholder="you@example.com" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Subject *</label>
+                <input type="text" id="ct-subject" required placeholder="e.g. Question about Quant Combo" />
+              </div>
+              <div class="field">
+                <label>Message *</label>
+                <textarea id="ct-msg" rows="5" required placeholder="ඔබේ ප්‍රශ්නය සිංහලෙන් හෝ English වලින් ලියන්න..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-cobalt btn-lg" style="width:100%;">Submit Inquiry →</button>
+            </form>
+          </div>
+
+          <div style="display:grid;gap:18px;">
+            <div class="card">
+              <div class="mono" style="font-size:0.74rem;color:var(--forex);margin-bottom:8px;">DIRECT CHANNELS</div>
+              <h3 style="margin-bottom:12px;">Fastest Ways to Reach Us</h3>
+              <div style="display:grid;gap:12px;margin-bottom:18px;">
+                <div class="spec-cell"><div class="k">Support Email</div><div class="v mono">support@rvacademy.lk</div></div>
+                <div class="spec-cell"><div class="k">Working Hours</div><div class="v">Mon – Sat, 9:00 AM – 9:00 PM IST</div></div>
+              </div>
+              <a id="wa-direct" href="https://wa.me/94771234567" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%;">Chat on WhatsApp →</a>
+            </div>
+
+            <div class="card">
+              <div class="mono" style="font-size:0.74rem;color:var(--crypto);margin-bottom:10px;">FREQUENTLY ASKED QUESTIONS</div>
+              <div class="accordion">
+                <div class="acc-item open">
+                  <button type="button" class="acc-trigger"><span>Course එක English ද Sinhala ද?</span><span class="acc-icon">−</span></button>
+                  <div class="acc-content">Videos සහ live Q&amp;A පවත්වන්නේ Sinhala පැහැදිලි කිරීම් + standard English trading terminology එක්කයි.</div>
+                </div>
+                <div class="acc-item">
+                  <button type="button" class="acc-trigger"><span>Payment කළාම account එක ලැබෙන්නේ කොහොමද?</span><span class="acc-icon">+</span></button>
+                  <div class="acc-content">WhatsApp එකට slip එක එව්වම Admin විසින් manually verify කරලා ඔබට email/WhatsApp හරහා Student Code &amp; temp password එක ලබා දෙනවා.</div>
+                </div>
+                <div class="acc-item">
+                  <button type="button" class="acc-trigger"><span>Devices කීයකින් login වෙන්න පුළුවන්ද?</span><span class="acc-icon">+</span></button>
+                  <div class="acc-content">Security &amp; Anti-Piracy නිසා default එකේ active device 1යි. Phone/Laptop මාරු වුණොත් Admin හරහා Reset කරගන්න පුළුවන්.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>© 2026 RV Academy.</span>
+        <a href="legal.html">Legal &amp; Policies →</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initPublicUI, showToast } from './assets/js/public-ui.js';
+    import { loadDB, saveDB, uid } from './assets/js/data-store.js';
+
+    initPublicUI();
+    const db = loadDB();
+    document.getElementById('wa-direct').href = `https://wa.me/${db.settings.whatsappNumber || '94771234567'}`;
+
+    document.querySelectorAll('.acc-trigger').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.acc-item');
+        const open = item.classList.toggle('open');
+        btn.querySelector('.acc-icon').textContent = open ? '−' : '+';
+      });
+    });
+
+    document.getElementById('contact-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fresh = loadDB();
+      fresh.qna.unshift({
+        id: uid('qna'),
+        source: 'contact',
+        senderName: document.getElementById('ct-name').value.trim(),
+        senderEmail: document.getElementById('ct-email').value.trim(),
+        lessonId: '',
+        lessonTitle: '',
+        subject: document.getElementById('ct-subject').value.trim(),
+        message: document.getElementById('ct-msg').value.trim(),
+        reply: '',
+        status: 'open',
+        createdAt: new Date().toISOString()
+      });
+      saveDB(fresh);
+      document.getElementById('contact-success').style.display = 'block';
+      e.target.reset();
+      showToast('Message sent to Admin Inbox!');
+    });
+  </script>
+</body>
+</html>

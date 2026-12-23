@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Settings — RV Academy Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content">
+        <form id="settings-form" style="display:grid;gap:20px;">
+          <section class="panel">
+            <h2 class="panel-title" style="margin-bottom:14px;">Affiliate Commission Rules</h2>
+            <div class="grid-3">
+              <div class="field"><label>Tier 1 Rate (%)</label><input type="number" id="s-t1" min="0" max="50" /></div>
+              <div class="field"><label>Tier 2 Rate (%)</label><input type="number" id="s-t2" min="0" max="50" /></div>
+              <div class="field"><label>Tier 3 Rate (%)</label><input type="number" id="s-t3" min="0" max="50" /></div>
+              <div class="field"><label>Hold Period (Days)</label><input type="number" id="s-hold" min="0" max="60" /></div>
+              <div class="field"><label>Min Payout Limit (LKR)</label><input type="number" id="s-minpay" min="500" step="500" /></div>
+              <div class="field"><label>Max Active Devices</label><select id="s-dev"><option value="1">1 Device (Strict)</option><option value="2">2 Devices</option></select></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel-title" style="margin-bottom:14px;">Payment &amp; WhatsApp Details (Synced to courses.html)</h2>
+            <div class="field"><label>Admin WhatsApp Number (no '+')</label><input type="text" id="s-wa" class="mono" /></div>
+            <div class="field"><label>Bank Account Details (LKR)</label><textarea id="s-bank" rows="2"></textarea></div>
+            <div class="field"><label>USDT Wallet Address (TRC20)</label><input type="text" id="s-usdt" class="mono" /></div>
+          </section>
+
+          <section class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+              <h2 class="panel-title">Maintenance Mode</h2>
+              <p class="muted" style="font-size:0.84rem;">On කළොත් Student LMS login තාවකාලිකව නවතිනවා (Admin access පමණක් open).</p>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:10px;cursor:pointer;">
+              <input type="checkbox" id="s-maint" style="width:18px;height:18px;accent-color:var(--coral);" />
+              <span class="mono" style="font-weight:700;">Enable Maintenance Mode</span>
+            </label>
+          </section>
+
+          <div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;">
+            <button type="button" id="btn-reset-demo" class="btn btn-ghost" style="color:var(--coral);">Reset Local Demo Data</button>
+            <button type="submit" class="btn btn-amber" style="padding:11px 24px;">Save Global Settings →</button>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
+    import { loadDB, saveDB, addAuditLog, createSeedDB } from '../assets/js/data-store.js';
+
+    const admin = requireAuth('admin');
+    if (!admin) throw new Error('Unauthorized');
+    renderAppShell({ role: 'admin', activePage: 'settings', title: 'Global System Settings', user: admin });
+
+    const db = loadDB();
+    const s = db.settings;
+    document.getElementById('s-t1').value = s.tier1Rate;
+    document.getElementById('s-t2').value = s.tier2Rate;
+    document.getElementById('s-t3').value = s.tier3Rate;
+    document.getElementById('s-hold').value = s.holdDays;
+    document.getElementById('s-minpay').value = s.minPayoutLkr;
+    document.getElementById('s-dev').value = String(s.maxDevices);
+    document.getElementById('s-wa').value = s.whatsappNumber;
+    document.getElementById('s-bank').value = s.bankDetails;
+    document.getElementById('s-usdt').value = s.usdtAddress;
+    document.getElementById('s-maint').checked = !!s.maintenanceMode;
+
+    document.getElementById('settings-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fresh = loadDB();
+      fresh.settings = {
+        ...fresh.settings,
+        tier1Rate: Number(document.getElementById('s-t1').value),
+        tier2Rate: Number(document.getElementById('s-t2').value),
+        tier3Rate: Number(document.getElementById('s-t3').value),
+        holdDays: Number(document.getElementById('s-hold').value),
+        minPayoutLkr: Number(document.getElementById('s-minpay').value),
+        maxDevices: Number(document.getElementById('s-dev').value),
+        whatsappNumber: document.getElementById('s-wa').value.trim(),
+        bankDetails: document.getElementById('s-bank').value.trim(),
+        usdtAddress: document.getElementById('s-usdt').value.trim(),
+        maintenanceMode: document.getElementById('s-maint').checked
+      };
+      saveDB(fresh);
+      addAuditLog('SETTINGS_UPDATED', 'Global affiliate, payment, and device rules updated.', 'info', admin);
+      showAppToast('Global settings saved & synced!');
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      if (!confirm('Reset all local demo data back to fresh RV Academy seed?')) return;
+      saveDB(createSeedDB());
+      showAppToast('Demo database reset complete!');
+      setTimeout(() => location.reload(), 600);
+    });
+  </script>
+</body>
+</html>

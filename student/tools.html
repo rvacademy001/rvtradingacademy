@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Tools &amp; Software Downloads — RV Academy LMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content" style="display:grid;gap:20px;">
+
+        <!-- Live Session Clock -->
+        <section class="panel">
+          <div class="panel-head" style="margin-bottom:12px;">
+            <h2 class="panel-title">Global FX Session Clocks (Live)</h2>
+            <span class="badge badge-amber">UTC / IST SYNCED</span>
+          </div>
+          <div class="kpi-grid" style="margin-bottom:0;" id="session-clocks"></div>
+        </section>
+
+        <!-- Position Size Calculator -->
+        <section id="lms-calculator"></section>
+
+        <div class="grid-2">
+          <!-- Pre-Trade Checklist -->
+          <section class="panel">
+            <div class="panel-head" style="margin-bottom:12px;">
+              <h2 class="panel-title">Pre-Trade Execution Checklist</h2>
+              <button id="chk-reset" class="btn btn-ghost btn-sm">Reset</button>
+            </div>
+            <div id="checklist-items" style="display:grid;gap:10px;"></div>
+            <div id="chk-status" class="mono" style="margin-top:14px;font-size:0.84rem;color:var(--muted);">0/5 checks confirmed.</div>
+          </section>
+
+          <!-- Software & Journal Downloads (Synced from Admin!) -->
+          <section class="panel">
+            <div class="panel-head" style="margin-bottom:12px;">
+              <h2 class="panel-title">Software &amp; Downloads</h2>
+              <span class="badge badge-emerald">ADMIN SYNCED</span>
+            </div>
+            <div id="downloads-list" style="display:grid;gap:12px;"></div>
+          </section>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell } from '../assets/js/auth-guard.js';
+    import { mountRiskCalculator } from '../assets/js/public-ui.js';
+    import { loadDB } from '../assets/js/data-store.js';
+
+    const user = requireAuth('student');
+    if (!user) throw new Error('Unauthorized');
+    renderAppShell({ role: 'student', activePage: 'tools', title: 'Tools & Software Downloads', user });
+
+    mountRiskCalculator(document.getElementById('lms-calculator'));
+
+    // Session Clocks
+    function renderClocks() {
+      const now = new Date();
+      const utcH = now.getUTCHours();
+      const sessions = [
+        { name: 'Asian (Tokyo)', tz: 'Asia/Tokyo', open: utcH >= 0 && utcH < 9 },
+        { name: 'London', tz: 'Europe/London', open: utcH >= 8 && utcH < 17 },
+        { name: 'New York', tz: 'America/New_York', open: utcH >= 13 && utcH < 22 },
+        { name: 'Sri Lanka (IST)', tz: 'Asia/Colombo', open: true }
+      ];
+      document.getElementById('session-clocks').innerHTML = sessions.map(s => `
+        <div class="kpi-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="kpi-label">${s.name}</span>
+            <span class="badge ${s.open ? 'badge-emerald' : 'badge-muted'}">${s.name.includes('IST') ? 'LOCAL' : s.open ? 'OPEN' : 'CLOSED'}</span>
+          </div>
+          <div class="kpi-value" style="font-size:1.35rem;">${now.toLocaleTimeString('en-GB', { timeZone: s.tz, hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>
+        </div>
+      `).join('');
+    }
+    renderClocks();
+    setInterval(renderClocks, 1000);
+
+    // Pre-Trade Checklist
+    const rules = [
+      'Higher timeframe structure & bias confirmed.',
+      'No major red-folder news in the next 30 minutes.',
+      'Stop loss placed at clear technical invalidation.',
+      'Risk strictly ≤ 1.0% (checked with calculator above).',
+      'Emotional state calm — not revenge trading.'
+    ];
+    const chkEl = document.getElementById('checklist-items');
+    chkEl.innerHTML = rules.map((r, i) => `
+      <label style="display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--border);padding:10px 12px;border-radius:6px;cursor:pointer;font-size:0.88rem;">
+        <input type="checkbox" class="pre-chk" data-i="${i}" style="width:16px;height:16px;accent-color:var(--emerald);" />
+        <span>${r}</span>
+      </label>
+    `).join('');
+
+    function updateChk() {
+      const done = document.querySelectorAll('.pre-chk:checked').length;
+      const st = document.getElementById('chk-status');
+      st.textContent = done === rules.length
+        ? '✓ 5/5 Confirmed — Setup cleared for execution.'
+        : `${done}/${rules.length} checks confirmed. Do not execute yet.`;
+      st.style.color = done === rules.length ? 'var(--emerald)' : 'var(--muted)';
+    }
+    chkEl.querySelectorAll('.pre-chk').forEach(c => c.addEventListener('change', updateChk));
+    document.getElementById('chk-reset').addEventListener('click', () => {
+      chkEl.querySelectorAll('.pre-chk').forEach(c => c.checked = false);
+      updateChk();
+    });
+
+    // Software Downloads (Synced from Admin -> Courses & Videos -> Software Downloads)
+    const db = loadDB();
+    const dlList = document.getElementById('downloads-list');
+    dlList.innerHTML = (db.softwareDownloads || []).map(sw => `
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;">
+          <div>
+            <strong style="font-size:0.94rem;">${sw.name}</strong>
+            <div class="mono muted" style="font-size:0.72rem;">${sw.platform} • ${sw.version}</div>
+          </div>
+          <span class="badge badge-cobalt">${sw.category}</span>
+        </div>
+        <p class="muted" style="font-size:0.84rem;margin-bottom:10px;">${sw.description || ''}</p>
+        <a href="${sw.downloadUrl}" target="_blank" rel="noopener" class="btn btn-amber btn-sm">↓ Download ${sw.category}</a>
+      </div>
+    `).join('') || `<p class="muted">No downloads uploaded yet.</p>`;
+  </script>
+</body>
+</html>

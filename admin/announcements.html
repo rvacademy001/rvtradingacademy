@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Announcements &amp; Live Sessions — RV Academy Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content" style="display:grid;gap:20px;">
+        <section class="panel">
+          <div class="panel-head"><h2 class="panel-title">Publish Notice or Live Zoom Session</h2></div>
+          <form id="ann-form">
+            <div class="grid-3">
+              <div class="field" style="grid-column:span 2;"><label>Title *</label><input type="text" id="an-title" required placeholder="e.g. Saturday Live Chart Review" /></div>
+              <div class="field"><label>Category</label><select id="an-cat"><option value="live">Live Session</option><option value="notice">Notice</option><option value="urgent">Urgent Alert</option></select></div>
+            </div>
+            <div class="field"><label>Message *</label><textarea id="an-msg" rows="3" required placeholder="Message shown on every student dashboard..."></textarea></div>
+            <div class="grid-2">
+              <div class="field"><label>Zoom / Meet Link (for Live)</label><input type="url" id="an-link" placeholder="https://zoom.us/j/..." class="mono" /></div>
+              <div class="field"><label>Live Session Date &amp; Time</label><input type="datetime-local" id="an-dt" /></div>
+            </div>
+            <button type="submit" class="btn btn-amber">Publish to All Students →</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2 class="panel-title">Published Announcements</h2></div>
+          <div id="ann-admin-list" style="display:grid;gap:12px;"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
+    import { loadDB, saveDB, addAuditLog, uid } from '../assets/js/data-store.js';
+
+    const admin = requireAuth('admin');
+    if (!admin) throw new Error('Unauthorized');
+    renderAppShell({ role: 'admin', activePage: 'announcements', title: 'Notices & Live Sessions', user: admin });
+
+    function render() {
+      const db = loadDB();
+      document.getElementById('ann-admin-list').innerHTML = (db.announcements || []).map(a => `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--border);padding:14px;border-radius:8px;">
+          <div style="flex:1;min-width:220px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <span class="badge ${a.category === 'live' ? 'badge-amber' : a.category === 'urgent' ? 'badge-coral' : 'badge-muted'}">${a.category}</span>
+              <strong>${a.title}</strong>
+            </div>
+            <p class="muted" style="font-size:0.86rem;">${a.message}</p>
+            ${a.liveLink ? `<div class="mono text-emerald" style="font-size:0.75rem;margin-top:4px;">${a.liveLink}</div>` : ''}
+          </div>
+          <button class="btn btn-ghost btn-sm" style="color:var(--coral);" data-del-ann="${a.id}">Delete</button>
+        </div>
+      `).join('') || `<p class="muted">No announcements yet.</p>`;
+
+      document.querySelectorAll('[data-del-ann]').forEach(b => {
+        b.addEventListener('click', () => {
+          const db2 = loadDB();
+          db2.announcements = db2.announcements.filter(x => x.id !== b.dataset.delAnn);
+          saveDB(db2);
+          showAppToast('Announcement deleted.');
+          render();
+        });
+      });
+    }
+
+    document.getElementById('ann-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const db = loadDB();
+      db.announcements.unshift({
+        id: uid('ann'),
+        title: document.getElementById('an-title').value.trim(),
+        message: document.getElementById('an-msg').value.trim(),
+        category: document.getElementById('an-cat').value,
+        liveLink: document.getElementById('an-link').value.trim(),
+        liveDatetime: document.getElementById('an-dt').value,
+        isActive: true,
+        createdAt: new Date().toISOString()
+      });
+      saveDB(db);
+      addAuditLog('ANNOUNCEMENT_POSTED', `Published: ${document.getElementById('an-title').value}`, 'info', admin);
+      showAppToast('Published to all student dashboards!');
+      e.target.reset();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

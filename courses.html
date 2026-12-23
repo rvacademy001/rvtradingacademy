@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Courses &amp; Syllabus — RV Academy | Forex, Crypto &amp; Combo</title>
+  <meta name="description" content="Explore RV Academy Forex, Crypto, and Complete Quant Combo packages. View live syllabus accordions and enroll via WhatsApp with referral code support." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/public.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">RV</span>
+        <span>RV Academy<span class="brand-sub">Quant Blueprint LMS</span></span>
+      </a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="courses.html" class="active">Courses</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="legal.html">Legal</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-outline btn-sm">Login</a>
+        <a href="#packages" class="btn btn-primary btn-sm">Enroll Now</a>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section" style="padding:56px 0 40px;">
+      <div class="container">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Live Synced Curriculum</div>
+        <h1 style="font-size:clamp(2rem,3.6vw,2.9rem);line-height:1.25;margin-bottom:14px;">Courses &amp; Inquiry — RV Academy.</h1>
+        <p class="muted" style="max-width:680px;font-size:1.04rem;">
+          Forex, Crypto හෝ Combo පැකේජය තෝරාගෙන පහළින් Curriculum Accordion එක click කරලා modules සහ පාඩම් බලන්න. <strong>Enroll / Apply</strong> click කළාම Payment Options සහ WhatsApp Admin verification process එක open වෙනවා.
+        </p>
+        <div id="ref-banner" style="display:none;margin-top:16px;" class="alert alert-success"></div>
+      </div>
+    </section>
+
+    <section class="section" id="packages" style="padding-top:36px;">
+      <div class="container">
+        <div class="courses-grid" id="courses-list"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow"><span class="eyebrow-dot"></span>Curriculum Accordion</div>
+          <h2>Full Syllabus Breakdown.</h2>
+          <p>Admin Panel එකෙන් අලුත් lesson එකක් හෝ module එකක් add කළාම මෙතැනත් auto-update වෙනවා.</p>
+        </div>
+        <div id="syllabus-container" style="display:grid;gap:28px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Enrollment & Payment Modal -->
+  <div class="modal-backdrop" id="enroll-modal" role="dialog" aria-modal="true" aria-labelledby="enroll-title">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 id="enroll-title" style="font-size:1.2rem;">Enroll / Apply Now</h3>
+          <div class="mono muted" style="font-size:0.75rem;" id="enroll-step-label">STEP 1 OF 2 — STUDENT DETAILS</div>
+        </div>
+        <button class="modal-close" id="close-enroll" aria-label="Close">×</button>
+      </div>
+
+      <!-- Step 1: Details Form -->
+      <form id="enroll-form">
+        <div class="field">
+          <label>Full Name / සම්පූර්ණ නම *</label>
+          <input type="text" id="en-name" required placeholder="e.g. Kasun Perera" />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Email Address *</label>
+            <input type="email" id="en-email" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label>WhatsApp / Phone *</label>
+            <input type="tel" id="en-phone" required placeholder="+94 77 123 4567" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Selected Course *</label>
+          <select id="en-course" required></select>
+        </div>
+        <div class="field">
+          <label>Referral Code (Optional / රෙෆරල් කෝඩ්)</label>
+          <input type="text" id="en-ref" placeholder="e.g. RVA0042" class="mono" />
+          <div class="muted" style="font-size:0.75rem;margin-top:4px;">Referral link එකකින් ආවා නම් මේක auto-fill වෙනවා.</div>
+        </div>
+        <button type="submit" class="btn btn-cobalt btn-lg" style="width:100%;">Payment Options →</button>
+      </form>
+
+      <!-- Step 2: Payment Options & Payment Done -->
+      <div id="payment-step" style="display:none;">
+        <div class="alert alert-success">
+          ඔබේ විස්තර සටහන් කරගත්තා! පහත Bank Transfer හෝ USDT TRC20 ක්‍රමයට payment එක කරලා <strong>Payment Done (Send to WhatsApp)</strong> button එක click කරන්න.
+        </div>
+        <div class="payment-box">
+          <div style="color:var(--forex);font-weight:700;margin-bottom:6px;">OPTION 1 — BANK TRANSFER (LKR)</div>
+          <div id="pay-bank-text" style="word-break:break-word;"></div>
+          <div style="height:1px;background:var(--border);margin:12px 0;"></div>
+          <div style="color:var(--crypto);font-weight:700;margin-bottom:6px;">OPTION 2 — CRYPTO (USDT TRC20)</div>
+          <div id="pay-usdt-text" style="word-break:break-all;"></div>
+        </div>
+        <div class="field">
+          <label>Payment Method Used</label>
+          <select id="en-pay-method">
+            <option value="Bank Transfer">Bank Transfer (LKR)</option>
+            <option value="USDT TRC20">USDT (TRC20)</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" id="btn-back-step1" class="btn btn-outline">← Edit Details</button>
+          <button type="button" id="btn-payment-done" class="btn btn-primary" style="flex:1;">Payment Done • Send WhatsApp ✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="risk-disclaimer" style="border-top:none;padding-top:0;">
+        <strong>RV Academy:</strong> All course fees grant lifetime LMS portal access according to our <a href="legal.html#refund" style="text-decoration:underline;">Refund Policy</a> and <a href="legal.html#antipiracy" style="text-decoration:underline;">Anti-Piracy Rules</a>.
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 RV Academy.</span>
+        <a href="login.html">Student Login →</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initPublicUI, showToast } from './assets/js/public-ui.js';
+    import { loadDB, saveDB, getAllLessonsForCourse, getSavedReferral, fmtLKR, uid } from './assets/js/data-store.js';
+
+    initPublicUI();
+    const db = loadDB();
+    const courses = (db.courses || []).filter(c => c.isPublished !== false);
+    const savedRef = getSavedReferral();
+
+    if (savedRef) {
+      const rb = document.getElementById('ref-banner');
+      rb.style.display = 'block';
+      rb.innerHTML = `Referral Code Applied: <strong class="mono">${savedRef}</strong> — ඔබ apply කරද්දී මේ code එක auto-add වෙනවා!`;
+    }
+
+    // Render Package Cards
+    const listEl = document.getElementById('courses-list');
+    listEl.innerHTML = courses.map(c => {
+      const lCount = getAllLessonsForCourse(c).length;
+      const mCount = (c.modules || []).length;
+      return `
+        <article class="course-card ${c.track === 'combo' ? 'combo' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="bento-tag" style="font-family:var(--font-mono);font-size:0.7rem;padding:3px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg);">${c.badge || c.track.toUpperCase()}</span>
+          </div>
+          <h2 style="font-size:1.35rem;line-height:1.3;">${c.title}</h2>
+          <p class="muted" style="font-size:0.88rem;">${c.titleSi || c.subtitle || ''}</p>
+          <p style="font-size:0.9rem;">${c.description || ''}</p>
+          <div class="course-meta-row">
+            <span>${mCount} Modules</span>
+            <span>${lCount} Lessons</span>
+            <span>PDF Notes</span>
+            <span>Live Q&amp;A</span>
+          </div>
+          <div class="course-price" style="margin-top:auto;">
+            ${fmtLKR(c.priceLkr)}
+            <small>≈ USD $${c.priceUsd} • One-time fee</small>
+          </div>
+          <button class="btn ${c.track === 'crypto' ? 'btn-primary' : 'btn-cobalt'}" data-enroll="${c.id}" style="width:100%;">
+            Enroll / Apply →
+          </button>
+        </article>
+      `;
+    }).join('');
+
+    // Render Curriculum Accordions
+    const sylEl = document.getElementById('syllabus-container');
+    sylEl.innerHTML = courses.map(c => `
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <h3 style="font-size:1.2rem;">${c.title}</h3>
+          <span class="mono muted" style="font-size:0.8rem;">${(c.modules || []).length} Modules • ${getAllLessonsForCourse(c).length} Lessons</span>
+        </div>
+        <div class="accordion">
+          ${(c.modules || []).map((m, idx) => `
+            <div class="acc-item ${idx === 0 ? 'open' : ''}">
+              <button type="button" class="acc-trigger">
+                <span>${m.title}</span>
+                <span class="acc-icon">${idx === 0 ? '−' : '+'}</span>
+              </button>
+              <div class="acc-content">
+                <ul class="lesson-list-preview">
+                  ${(m.lessons || []).map(l => `
+                    <li>
+                      <span>▶ ${l.title}</span>
+                      <span class="mono muted" style="font-size:0.78rem;">${l.duration || '15:00'}</span>
+                    </li>
+                  `).join('') || '<li><span class="muted">Lessons coming soon.</span></li>'}
+                </ul>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    // Accordion toggles
+    sylEl.querySelectorAll('.acc-trigger').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.acc-item');
+        const open = item.classList.toggle('open');
+        btn.querySelector('.acc-icon').textContent = open ? '−' : '+';
+      });
+    });
+
+    // Modal Controls
+    const modal = document.getElementById('enroll-modal');
+    const form = document.getElementById('enroll-form');
+    const payStep = document.getElementById('payment-step');
+    const stepLbl = document.getElementById('enroll-step-label');
+    const selCourse = document.getElementById('en-course');
+
+    selCourse.innerHTML = courses.map(c => `<option value="${c.id}">${c.title} (${fmtLKR(c.priceLkr)})</option>`).join('');
+    document.getElementById('pay-bank-text').textContent = db.settings.bankDetails;
+    document.getElementById('pay-usdt-text').textContent = db.settings.usdtAddress;
+
+    function openEnroll(courseId) {
+      if (courseId) selCourse.value = courseId;
+      document.getElementById('en-ref').value = savedRef || document.getElementById('en-ref').value;
+      form.style.display = 'block';
+      payStep.style.display = 'none';
+      stepLbl.textContent = 'STEP 1 OF 2 — STUDENT DETAILS';
+      modal.classList.add('open');
+    }
+
+    document.querySelectorAll('[data-enroll]').forEach(b => {
+      b.addEventListener('click', () => openEnroll(b.dataset.enroll));
+    });
+
+    document.getElementById('close-enroll').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+
+    let pendingLead = null;
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const course = courses.find(c => c.id === selCourse.value);
+      pendingLead = {
+        fullName: document.getElementById('en-name').value.trim(),
+        email: document.getElementById('en-email').value.trim(),
+        phone: document.getElementById('en-phone').value.trim(),
+        courseId: course?.id || '',
+        courseName: course?.title || 'Unknown',
+        priceLkr: course?.priceLkr || 0,
+        referralCode: document.getElementById('en-ref').value.trim().toUpperCase()
+      };
+      form.style.display = 'none';
+      payStep.style.display = 'block';
+      stepLbl.textContent = 'STEP 2 OF 2 — PAYMENT OPTIONS';
+    });
+
+    document.getElementById('btn-back-step1').addEventListener('click', () => {
+      payStep.style.display = 'none';
+      form.style.display = 'block';
+      stepLbl.textContent = 'STEP 1 OF 2 — STUDENT DETAILS';
+    });
+
+    document.getElementById('btn-payment-done').addEventListener('click', () => {
+      if (!pendingLead) return;
+      const method = document.getElementById('en-pay-method').value;
+      const freshDb = loadDB();
+      freshDb.leads.unshift({
+        id: uid('lead'),
+        fullName: pendingLead.fullName,
+        email: pendingLead.email,
+        phone: pendingLead.phone,
+        courseId: pendingLead.courseId,
+        courseName: pendingLead.courseName,
+        referralCode: pendingLead.referralCode,
+        paymentMethod: method,
+        status: 'payment_done',
+        createdAt: new Date().toISOString()
+      });
+      saveDB(freshDb);
+
+      const lines = [
+        'RV Academy — New Course Payment Done ✓',
+        '-------------------------------------',
+        `Name: ${pendingLead.fullName}`,
+        `Email: ${pendingLead.email}`,
+        `Phone: ${pendingLead.phone}`,
+        `Course: ${pendingLead.courseName} (${fmtLKR(pendingLead.priceLkr)})`,
+        `Payment Method: ${method}`,
+        `Referral Code: ${pendingLead.referralCode || 'Direct / None'}`,
+        '-------------------------------------',
+        'මම payment slip / proof එක මෙතැන attach කරනවා.'
+      ];
+      const waNum = freshDb.settings.whatsappNumber || '94771234567';
+      const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(lines.join('\n'))}`;
+      window.open(waUrl, '_blank', 'noopener');
+      showToast('Lead saved! Opening WhatsApp to send details to Admin.');
+      modal.classList.remove('open');
+      form.reset();
+    });
+
+    // Auto-open if ?enroll= passed, or scroll/highlight if ?track= passed
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('enroll')) openEnroll(params.get('enroll'));
+    const trackParam = params.get('track');
+    if (trackParam) {
+      const targetCourse = courses.find(c => c.track === trackParam);
+      if (targetCourse) {
+        const el = document.querySelector(`[data-enroll="${targetCourse.id}"]`)?.closest('.course-card');
+        if (el) {
+          el.style.outline = '2px solid var(--forex)';
+          el.style.outlineOffset = '4px';
+          setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200);
+        }
+      }
+    }
+  </script>
+</body>
+</html>

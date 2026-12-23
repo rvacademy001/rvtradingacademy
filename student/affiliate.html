@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Affiliate Hub — RV Academy LMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content" style="display:grid;gap:20px;">
+
+        <!-- Personal Referral Link Card -->
+        <section class="panel" style="border-color:rgba(229,169,60,0.35);">
+          <div class="panel-head" style="margin-bottom:10px;">
+            <div>
+              <h2 class="panel-title">Your Personal Referral Link</h2>
+              <p class="muted" style="font-size:0.84rem;">මේ link එකෙන් එන කෙනෙක් courses.html එකෙන් apply කරද්දී ඔබේ code එක auto-add වෙනවා.</p>
+            </div>
+            <span class="badge badge-amber" id="aff-tier-badge">TIER 15%</span>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input type="text" id="ref-link-input" readonly class="mono" style="flex:1;min-width:240px;background:var(--bg);border:1px solid var(--border-strong);border-radius:6px;padding:10px 12px;color:var(--amber);" />
+            <button id="btn-copy-link" class="btn btn-amber">Copy Link</button>
+          </div>
+        </section>
+
+        <!-- Stats KPIs -->
+        <div class="kpi-grid" id="aff-kpis" style="margin-bottom:0;"></div>
+
+        <div class="grid-main-side">
+          <!-- Referred Students List + Sales -->
+          <div style="display:grid;gap:18px;">
+            <section class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">My Referred Students (ඔබ යටතේ ඉන්න අය)</h2>
+                <span class="badge badge-emerald" id="ref-count-badge">0 Students</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Student Name</th><th>Code</th><th>Course Status</th><th>Joined</th></tr>
+                  </thead>
+                  <tbody id="referred-students-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Commission History</h2>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Buyer</th><th>Course</th><th>Rate</th><th>Commission</th><th>Status</th></tr>
+                  </thead>
+                  <tbody id="sales-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- Payout Details & Request Withdrawal -->
+          <div style="display:grid;gap:18px;align-content:start;">
+            <section class="panel">
+              <div class="panel-head" style="margin-bottom:10px;">
+                <h2 class="panel-title">Payout Account &amp; Withdrawal</h2>
+              </div>
+              <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px;">
+                <div class="kpi-label">Available Balance</div>
+                <div class="kpi-value text-emerald" id="avail-balance" style="font-size:1.5rem;">LKR 0</div>
+                <div class="kpi-sub" id="min-payout-note">Min payout: LKR 5,000</div>
+              </div>
+              <form id="payout-details-form" style="margin-bottom:16px;">
+                <div class="field">
+                  <label>Bank Account Details (LKR)</label>
+                  <input type="text" id="p-bank" placeholder="Bank | Account No | Branch" />
+                </div>
+                <div class="field">
+                  <label>USDT Address (TRC20)</label>
+                  <input type="text" id="p-usdt" placeholder="TRC20 Wallet Address" />
+                </div>
+                <button type="submit" class="btn btn-ghost btn-sm" style="width:100%;">Save Payout Details</button>
+              </form>
+              <form id="request-payout-form" style="border-top:1px solid var(--border);padding-top:14px;">
+                <div class="field">
+                  <label>Request Amount (LKR)</label>
+                  <input type="number" id="req-amt" min="1000" step="100" required />
+                </div>
+                <div class="field">
+                  <label>Payout Method</label>
+                  <select id="req-method">
+                    <option value="bank">Bank Transfer</option>
+                    <option value="usdt">USDT (TRC20)</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-amber" style="width:100%;">Request Payout →</button>
+              </form>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head" style="margin-bottom:8px;">
+                <h2 class="panel-title">Ready Marketing Caption</h2>
+              </div>
+              <p id="mkt-caption" class="muted" style="font-size:0.84rem;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:6px;margin-bottom:10px;"></p>
+              <button id="btn-copy-caption" class="btn btn-ghost btn-sm" style="width:100%;">Copy Caption</button>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
+    import { loadDB, saveDB, getCommissionTierRate, fmtLKR, uid } from '../assets/js/data-store.js';
+
+    const user = requireAuth('student');
+    if (!user) throw new Error('Unauthorized');
+    renderAppShell({ role: 'student', activePage: 'affiliate', title: 'Affiliate Hub', user });
+
+    function render() {
+      const db = loadDB();
+      const me = db.users.find(u => u.id === user.id) || user;
+      const tier = getCommissionTierRate(me, db);
+      const clicks = db.affiliateClicks[me.studentCode] || 0;
+      const myLeads = (db.leads || []).filter(l => (l.referralCode || '').toUpperCase() === me.studentCode);
+      const mySales = (db.affiliateSales || []).filter(s => s.referrerCode === me.studentCode);
+      const confirmedSales = mySales.filter(s => s.status === 'approved' || s.status === 'paid');
+      const referredUsers = (db.users || []).filter(u => u.referredBy === me.studentCode);
+
+      const earnedTotal = mySales
+        .filter(s => s.status === 'approved' || s.status === 'paid')
+        .reduce((acc, s) => acc + Number(s.commissionAmount || 0), 0);
+      const requestedTotal = (db.payoutRequests || [])
+        .filter(p => p.studentCode === me.studentCode && p.status !== 'rejected')
+        .reduce((acc, p) => acc + Number(p.amount || 0), 0);
+      const avail = Math.max(0, earnedTotal - requestedTotal);
+
+      const baseUrl = window.location.protocol.startsWith('http')
+        ? new URL('../courses.html', window.location.href)
+        : new URL('https://rvacademy.lk/courses.html');
+      baseUrl.searchParams.set('ref', me.studentCode);
+      const refUrl = baseUrl.href;
+      document.getElementById('ref-link-input').value = refUrl;
+      document.getElementById('aff-tier-badge').textContent = `TIER ${tier}%`;
+      document.getElementById('avail-balance').textContent = fmtLKR(avail);
+      document.getElementById('min-payout-note').textContent = `Min payout: ${fmtLKR(db.settings.minPayoutLkr)} • Hold: ${db.settings.holdDays} days`;
+      document.getElementById('req-amt').value = avail >= db.settings.minPayoutLkr ? avail : db.settings.minPayoutLkr;
+      document.getElementById('p-bank').value = me.bankDetails || '';
+      document.getElementById('p-usdt').value = me.usdtAddress || '';
+
+      document.getElementById('mkt-caption').textContent =
+        `Fake signals නැතුව Forex & Crypto risk math සහ institutional execution ඉගෙන ගන්න කැමතිද? RV Academy Quant Blueprint LMS එකට join වෙන්න: ${refUrl}`;
+
+      document.getElementById('aff-kpis').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Total Clicks</div><div class="kpi-value">${clicks}</div><div class="kpi-sub">Referral link visits</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending Leads</div><div class="kpi-value text-amber">${myLeads.length}</div><div class="kpi-sub">Form submissions</div></div>
+        <div class="kpi-card"><div class="kpi-label">Confirmed Sales</div><div class="kpi-value text-emerald">${confirmedSales.length}</div><div class="kpi-sub">Commission rate: ${tier}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Earned</div><div class="kpi-value">${fmtLKR(earnedTotal)}</div><div class="kpi-sub">Available: ${fmtLKR(avail)}</div></div>
+      `;
+
+      // Referred Students
+      document.getElementById('ref-count-badge').textContent = `${referredUsers.length} Students`;
+      document.getElementById('referred-students-body').innerHTML = referredUsers.length
+        ? referredUsers.map(u => `
+          <tr>
+            <td><strong>${u.fullName}</strong></td>
+            <td class="mono">${u.studentCode}</td>
+            <td><span class="badge ${u.status === 'active' ? 'badge-emerald' : 'badge-coral'}">${u.status}</span></td>
+            <td class="mono muted">${(u.lastLoginAt || '').slice(0, 10) || '—'}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="4" class="muted">තවම ඔබේ link එකෙන් register වුණු students නැහැ.</td></tr>`;
+
+      // Commission History
+      document.getElementById('sales-body').innerHTML = mySales.length
+        ? mySales.map(s => `
+          <tr>
+            <td>${s.buyerName}</td>
+            <td>${s.courseName}</td>
+            <td class="mono">${s.commissionRate}%</td>
+            <td class="mono text-emerald">${fmtLKR(s.commissionAmount)}</td>
+            <td><span class="badge ${s.fraudFlag ? 'badge-coral' : s.status === 'approved' || s.status === 'paid' ? 'badge-emerald' : 'badge-amber'}">${s.fraudFlag ? 'flagged' : s.status}</span></td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="5" class="muted">No commission records yet.</td></tr>`;
+
+      window.__rvAvail = avail;
+      window.__rvMinPay = db.settings.minPayoutLkr;
+    }
+
+    document.getElementById('btn-copy-link').addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('ref-link-input').value);
+      showAppToast('Referral link copied!');
+    });
+    document.getElementById('btn-copy-caption').addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('mkt-caption').textContent);
+      showAppToast('Marketing caption copied!');
+    });
+
+    document.getElementById('payout-details-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const db = loadDB();
+      const me = db.users.find(u => u.id === user.id);
+      if (!me) return;
+      me.bankDetails = document.getElementById('p-bank').value.trim();
+      me.usdtAddress = document.getElementById('p-usdt').value.trim();
+      saveDB(db);
+      showAppToast('Payout details saved!');
+    });
+
+    document.getElementById('request-payout-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const amt = Number(document.getElementById('req-amt').value) || 0;
+      const method = document.getElementById('req-method').value;
+      if (amt < (window.__rvMinPay || 5000)) {
+        showAppToast(`Minimum payout is ${fmtLKR(window.__rvMinPay || 5000)}`);
+        return;
+      }
+      if (amt > (window.__rvAvail || 0)) {
+        showAppToast('Insufficient available balance.');
+        return;
+      }
+      const db = loadDB();
+      const me = db.users.find(u => u.id === user.id);
+      db.payoutRequests.unshift({
+        id: uid('pay'),
+        studentCode: me.studentCode,
+        studentName: me.fullName,
+        amount: amt,
+        method,
+        accountDetails: method === 'bank' ? me.bankDetails : me.usdtAddress,
+        status: 'pending',
+        receiptRef: '',
+        requestedAt: new Date().toISOString()
+      });
+      saveDB(db);
+      showAppToast('Payout request submitted to Admin!');
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

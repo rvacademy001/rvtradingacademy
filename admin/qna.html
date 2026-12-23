@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Q&amp;A &amp; Support Inbox — RV Academy Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Unified Q&amp;A &amp; Contact Inbox</h2>
+              <div class="muted" style="font-size:0.82rem;"><code class="mono">player.html</code> lesson questions සහ <code class="mono">contact.html</code> inquiries එකම තැනකින්.</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-amber btn-sm" data-flt="all">All</button>
+              <button class="btn btn-ghost btn-sm" data-flt="open">Open</button>
+              <button class="btn btn-ghost btn-sm" data-flt="answered">Answered</button>
+            </div>
+          </div>
+          <div id="inbox-list" style="display:grid;gap:14px;"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
+    import { loadDB, saveDB } from '../assets/js/data-store.js';
+
+    const admin = requireAuth('admin');
+    if (!admin) throw new Error('Unauthorized');
+    renderAppShell({ role: 'admin', activePage: 'qna', title: 'Lesson Q&A & Support Inbox', user: admin });
+
+    let filter = 'all';
+
+    function render() {
+      const db = loadDB();
+      const items = (db.qna || []).filter(q => filter === 'all' || q.status === filter);
+      document.getElementById('inbox-list').innerHTML = items.map(q => `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <span class="badge ${q.source === 'contact' ? 'badge-cobalt' : 'badge-amber'}">${q.source}</span>
+              <strong style="margin-left:8px;">${q.subject || 'Question'}</strong>
+              <div class="mono muted" style="font-size:0.74rem;margin-top:2px;">From: ${q.senderName} (${q.senderEmail || '—'}) ${q.lessonTitle ? `• Lesson: ${q.lessonTitle}` : ''}</div>
+            </div>
+            <span class="badge ${q.status === 'answered' ? 'badge-emerald' : 'badge-coral'}">${q.status}</span>
+          </div>
+          <p style="font-size:0.9rem;margin-bottom:12px;">${q.message}</p>
+          ${q.reply ? `<div style="padding:10px;background:rgba(16,185,129,0.08);border-left:2px solid var(--emerald);font-size:0.86rem;margin-bottom:10px;"><strong class="text-emerald">Your Reply:</strong> ${q.reply}</div>` : ''}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" data-reply-input="${q.id}" placeholder="Type reply..." value="${q.reply || ''}" style="flex:1;min-width:220px;background:var(--surface);border:1px solid var(--border-strong);border-radius:6px;padding:8px 12px;color:var(--text);" />
+            <button class="btn btn-amber btn-sm" data-send-reply="${q.id}">Send Reply</button>
+          </div>
+        </div>
+      `).join('') || `<p class="muted">No messages matching this filter.</p>`;
+
+      document.querySelectorAll('[data-send-reply]').forEach(b => {
+        b.addEventListener('click', () => {
+          const inp = document.querySelector(`[data-reply-input="${b.dataset.sendReply}"]`);
+          const text = inp.value.trim();
+          if (!text) return;
+          const db2 = loadDB();
+          const item = db2.qna.find(x => x.id === b.dataset.sendReply);
+          if (!item) return;
+          item.reply = text;
+          item.status = 'answered';
+          saveDB(db2);
+          showAppToast('Reply saved & visible to student!');
+          render();
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-flt]').forEach(b => {
+      b.addEventListener('click', () => {
+        filter = b.dataset.flt;
+        document.querySelectorAll('[data-flt]').forEach(x => x.className = x.dataset.flt === filter ? 'btn btn-amber btn-sm' : 'btn btn-ghost btn-sm');
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

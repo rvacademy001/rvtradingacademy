@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security &amp; Audit Logs — RV Academy Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Security &amp; Activity Audit Logs</h2>
+            <select id="sev-filter" style="background:var(--bg);border:1px solid var(--border-strong);padding:6px 10px;border-radius:6px;color:var(--text);">
+              <option value="all">All Severities</option>
+              <option value="danger">Danger</option>
+              <option value="warning">Warning</option>
+              <option value="info">Info</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Severity</th><th>Details</th><th>IP</th></tr></thead>
+              <tbody id="audit-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell } from '../assets/js/auth-guard.js';
+    import { loadDB } from '../assets/js/data-store.js';
+
+    const admin = requireAuth('admin');
+    if (!admin) throw new Error('Unauthorized');
+    renderAppShell({ role: 'admin', activePage: 'audit', title: 'Security & Audit Logs', user: admin });
+
+    function render() {
+      const db = loadDB();
+      const sev = document.getElementById('sev-filter').value;
+      const logs = (db.auditLogs || []).filter(l => sev === 'all' || l.severity === sev);
+      document.getElementById('audit-body').innerHTML = logs.map(l => `
+        <tr>
+          <td class="mono muted" style="font-size:0.78rem;white-space:nowrap;">${(l.createdAt || '').replace('T', ' ').slice(0, 19)}</td>
+          <td><strong>${l.actorName}</strong><div class="mono muted" style="font-size:0.72rem;">${l.actorCode}</div></td>
+          <td class="mono" style="font-size:0.8rem;">${l.action}</td>
+          <td><span class="badge ${l.severity === 'danger' ? 'badge-coral' : l.severity === 'warning' ? 'badge-amber' : 'badge-muted'}">${l.severity}</span></td>
+          <td style="font-size:0.84rem;">${l.details}</td>
+          <td class="mono muted" style="font-size:0.76rem;">${l.ip || '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('sev-filter').addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>

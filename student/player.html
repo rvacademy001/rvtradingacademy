@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protected Video Player — RV Academy LMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content">
+        <div class="player-layout">
+          <!-- Left: Protected Video Player + Details + Q&A -->
+          <div style="display:grid;gap:18px;min-width:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div class="mono text-amber" id="pl-course-label" style="font-size:0.74rem;text-transform:uppercase;">COURSE</div>
+                <h1 id="pl-lesson-title" style="font-size:1.35rem;">Loading Lesson...</h1>
+              </div>
+              <select id="course-switcher" style="background:var(--surface);border:1px solid var(--border-strong);color:var(--text);padding:8px 12px;border-radius:6px;font-size:0.86rem;"></select>
+            </div>
+
+            <!-- Video Shield Container -->
+            <div class="video-shield-wrap" id="video-wrap">
+              <!-- Top-right pop-out shield blocking Google Drive pop-out button -->
+              <div class="popout-shield" title="Pop-out disabled by RV Academy Anti-Piracy">RV<br>LOCK</div>
+
+              <!-- Dynamic Moving Watermark -->
+              <div class="moving-watermark" id="watermark">RVA • Protected</div>
+
+              <!-- Tab Switch Blur Protection -->
+              <div class="blur-overlay" id="blur-overlay">
+                <div class="badge badge-coral" style="margin-bottom:10px;">SECURITY PAUSE</div>
+                <h3 style="margin-bottom:6px;">Window Focus Lost</h3>
+                <p class="muted" style="font-size:0.88rem;max-width:340px;">Anti-Piracy protection නිසා වෙන tab එකකට ගියාම video එක blur වෙනවා. Click here to resume.</p>
+              </div>
+
+              <!-- Google Drive Embed Preview -->
+              <iframe id="gdrive-frame" allow="autoplay" allowfullscreen title="RV Academy Protected Lesson"></iframe>
+            </div>
+
+            <!-- Controls Bar -->
+            <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <button id="btn-complete" class="btn btn-emerald">✓ Mark as Complete</button>
+                <a id="btn-pdf" href="#" target="_blank" class="btn btn-ghost">↓ Download PDF Notes</a>
+              </div>
+              <div class="mono muted" style="font-size:0.74rem;" id="pl-gdrive-meta">Google Drive Shield Active</div>
+            </div>
+
+            <div class="panel">
+              <h2 class="panel-title" style="margin-bottom:6px;">Lesson Summary</h2>
+              <p class="muted" id="pl-summary" style="font-size:0.92rem;">—</p>
+              <div id="quiz-box" style="margin-top:16px;"></div>
+            </div>
+
+            <!-- Lesson Q&A -->
+            <div class="panel">
+              <div class="panel-head" style="margin-bottom:12px;">
+                <h2 class="panel-title">Lesson Q&amp;A (Ask the Mentor)</h2>
+                <span class="badge badge-muted">Synced to Admin Inbox</span>
+              </div>
+              <form id="qna-form" style="margin-bottom:18px;">
+                <div class="field">
+                  <textarea id="qna-msg" rows="3" required placeholder="මේ පාඩම ගැන තියෙන ප්‍රශ්නය මෙතැන ලියන්න..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-amber btn-sm">Post Question →</button>
+              </form>
+              <div id="qna-list" style="display:grid;gap:10px;"></div>
+            </div>
+          </div>
+
+          <!-- Right: Modules & Lessons Playlist -->
+          <aside class="playlist-panel" id="playlist-panel"></aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
+    import { loadDB, saveDB, addAuditLog, buildGDriveEmbedUrl, getAllLessonsForCourse, uid } from '../assets/js/data-store.js';
+
+    const user = requireAuth('student');
+    if (!user) throw new Error('Unauthorized');
+    renderAppShell({ role: 'student', activePage: 'player', title: 'Protected Video Player', user });
+
+    const params = new URLSearchParams(window.location.search);
+    let db = loadDB();
+    const enrolled = (db.courses || []).filter(c => (user.enrolledCourseIds || []).includes(c.id));
+
+    const switcher = document.getElementById('course-switcher');
+    switcher.innerHTML = enrolled.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+
+    let activeCourse = enrolled.find(c => c.id === params.get('course')) || enrolled[0];
+    let activeLesson = null;
+
+    if (activeCourse) switcher.value = activeCourse.id;
+    switcher.addEventListener('change', () => {
+      db = loadDB();
+      activeCourse = db.courses.find(c => c.id === switcher.value);
+      activeLesson = getAllLessonsForCourse(activeCourse)[0] || null;
+      renderAll();
+    });
+
+    function renderAll() {
+      db = loadDB();
+      const freshUser = db.users.find(u => u.id === user.id) || user;
+      const doneSet = new Set(freshUser.completedLessonIds || []);
+      const allLessons = getAllLessonsForCourse(activeCourse);
+      if (!activeLesson || !allLessons.some(l => l.id === activeLesson.id)) {
+        activeLesson = allLessons.find(l => l.id === params.get('lesson')) || allLessons[0] || null;
+      }
+
+      document.getElementById('pl-course-label').textContent = activeCourse ? `${activeCourse.track.toUpperCase()} • ${activeCourse.title}` : 'NO COURSE';
+      document.getElementById('pl-lesson-title').textContent = activeLesson ? activeLesson.title : 'No lessons available';
+      document.getElementById('pl-summary').textContent = activeLesson?.summary || 'Watch this lesson carefully and log your takeaways in your trading journal.';
+
+      const iframe = document.getElementById('gdrive-frame');
+      const embedUrl = buildGDriveEmbedUrl(activeLesson?.gdriveFileId || activeLesson?.gdriveUrl);
+      if (embedUrl && !embedUrl.includes('DEMO')) {
+        iframe.src = embedUrl;
+        document.getElementById('pl-gdrive-meta').textContent = `FILE_ID: ${activeLesson.gdriveFileId}`;
+      } else {
+        // Clean demo placeholder screen inside iframe using srcdoc
+        iframe.removeAttribute('src');
+        iframe.srcdoc = `
+          <body style="margin:0;background:#080B10;color:#E6EDF3;font-family:'Space Grotesk',sans-serif;display:grid;place-items:center;height:100vh;text-align:center;padding:20px;box-sizing:border-box;">
+            <div>
+              <div style="display:inline-block;padding:6px 14px;border:1px solid #E5A93C;color:#E5A93C;border-radius:99px;font-size:12px;letter-spacing:0.1em;margin-bottom:14px;">RV ACADEMY • GDRIVE STREAM</div>
+              <h2 style="margin:0 0 8px;font-size:22px;">${activeLesson?.title || 'Lesson Video'}</h2>
+              <p style="color:#8B98AB;font-size:14px;max-width:440px;margin:0 auto 14px;">Demo preview active. Admin panel → Courses &amp; Videos එකේ real Google Drive link එක paste කළ ගමන් මෙතැන live stream වෙනවා.</p>
+              <code style="color:#10B981;font-size:12px;">ID: ${activeLesson?.gdriveFileId || 'NOT_SET'}</code>
+            </div>
+          </body>
+        `;
+        document.getElementById('pl-gdrive-meta').textContent = `Demo Mode • ID: ${activeLesson?.gdriveFileId || 'N/A'}`;
+      }
+
+      // Mark as complete button
+      const btnDone = document.getElementById('btn-complete');
+      const isDone = activeLesson && doneSet.has(activeLesson.id);
+      btnDone.textContent = isDone ? '✓ Completed (Click to Undo)' : '✓ Mark as Complete';
+      btnDone.className = isDone ? 'btn btn-ghost' : 'btn btn-emerald';
+
+      // PDF button
+      const pdfBtn = document.getElementById('btn-pdf');
+      if (activeLesson?.pdfTitle) {
+        pdfBtn.style.display = 'inline-flex';
+        pdfBtn.textContent = `↓ ${activeLesson.pdfTitle}`;
+        pdfBtn.href = activeLesson.pdfUrl || '#';
+      } else {
+        pdfBtn.style.display = 'none';
+      }
+
+      // Quiz section
+      const qBox = document.getElementById('quiz-box');
+      if (activeLesson?.quiz?.length) {
+        const q = activeLesson.quiz[0];
+        qBox.innerHTML = `
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:8px;">
+            <div class="mono text-amber" style="font-size:0.72rem;margin-bottom:6px;">QUICK CHECK QUIZ</div>
+            <p style="font-size:0.9rem;margin-bottom:10px;">${q.q}</p>
+            <div style="display:grid;gap:8px;">
+              ${q.options.map((opt, idx) => `<button type="button" class="btn btn-ghost btn-sm" style="justify-content:flex-start;" data-quiz-idx="${idx}">${opt}</button>`).join('')}
+            </div>
+          </div>
+        `;
+        qBox.querySelectorAll('[data-quiz-idx]').forEach(b => {
+          b.addEventListener('click', () => {
+            if (Number(b.dataset.quizIdx) === Number(q.answer)) {
+              showAppToast('Correct! නිවැරදි පිළිතුරක්.');
+              b.className = 'btn btn-emerald btn-sm';
+            } else {
+              showAppToast('Try again — rewatch the key concept.');
+              b.className = 'btn btn-coral btn-sm';
+            }
+          });
+        });
+      } else {
+        qBox.innerHTML = '';
+      }
+
+      // Playlist panel
+      const pl = document.getElementById('playlist-panel');
+      pl.innerHTML = (activeCourse?.modules || []).map(mod => `
+        <div>
+          <div class="pl-module-title">${mod.title}</div>
+          ${(mod.lessons || []).map(lsn => `
+            <button type="button" class="pl-lesson ${activeLesson?.id === lsn.id ? 'active' : ''}" data-lsn="${lsn.id}">
+              <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <span class="mono" style="color:${doneSet.has(lsn.id) ? 'var(--emerald)' : 'var(--muted)'};">${doneSet.has(lsn.id) ? '✓' : '▶'}</span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${lsn.title}</span>
+              </span>
+              <span class="mono muted" style="font-size:0.72rem;flex-shrink:0;">${lsn.duration || '15:00'}</span>
+            </button>
+          `).join('')}
+        </div>
+      `).join('');
+
+      pl.querySelectorAll('[data-lsn]').forEach(b => {
+        b.addEventListener('click', () => {
+          activeLesson = allLessons.find(l => l.id === b.dataset.lsn);
+          renderAll();
+        });
+      });
+
+      // Q&A list for this lesson
+      const qList = document.getElementById('qna-list');
+      const items = (db.qna || []).filter(x => x.lessonId === activeLesson?.id);
+      qList.innerHTML = items.length ? items.map(x => `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <strong style="font-size:0.84rem;">${x.senderName}</strong>
+            <span class="badge ${x.status === 'answered' ? 'badge-emerald' : 'badge-amber'}">${x.status}</span>
+          </div>
+          <p style="font-size:0.88rem;">${x.message}</p>
+          ${x.reply ? `<div style="margin-top:8px;padding:8px 10px;background:rgba(16,185,129,0.08);border-left:2px solid var(--emerald);font-size:0.84rem;"><strong class="text-emerald">Mentor Reply:</strong> ${x.reply}</div>` : ''}
+        </div>
+      `).join('') : `<p class="muted" style="font-size:0.84rem;">මේ පාඩමට තාම ප්‍රශ්න නැහැ. මුල්ම ප්‍රශ්නය අහන්න!</p>`;
+    }
+
+    document.getElementById('btn-complete').addEventListener('click', () => {
+      if (!activeLesson) return;
+      db = loadDB();
+      const u = db.users.find(x => x.id === user.id);
+      if (!u) return;
+      u.completedLessonIds = u.completedLessonIds || [];
+      if (u.completedLessonIds.includes(activeLesson.id)) {
+        u.completedLessonIds = u.completedLessonIds.filter(id => id !== activeLesson.id);
+        showAppToast('Marked as incomplete.');
+      } else {
+        u.completedLessonIds.push(activeLesson.id);
+        showAppToast('Lesson completed! Progress updated.');
+      }
+      saveDB(db);
+      renderAll();
+    });
+
+    document.getElementById('qna-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeLesson) return;
+      const msg = document.getElementById('qna-msg').value.trim();
+      if (!msg) return;
+      db = loadDB();
+      db.qna.unshift({
+        id: uid('qna'),
+        source: 'lesson',
+        senderName: `${user.fullName} (${user.studentCode})`,
+        senderEmail: user.email,
+        lessonId: activeLesson.id,
+        lessonTitle: activeLesson.title,
+        subject: `Lesson Question: ${activeLesson.title}`,
+        message: msg,
+        reply: '',
+        status: 'open',
+        createdAt: new Date().toISOString()
+      });
+      saveDB(db);
+      e.target.reset();
+      showAppToast('Question sent to RV Mentor Inbox!');
+      renderAll();
+    });
+
+    // Dynamic Moving Watermark
+    const wm = document.getElementById('watermark');
+    function moveWatermark() {
+      const now = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      wm.textContent = `${user.fullName} | ${user.studentCode} | ${user.email} | ${now}`;
+      wm.style.top = (10 + Math.random() * 72) + '%';
+      wm.style.left = (6 + Math.random() * 52) + '%';
+    }
+    moveWatermark();
+    setInterval(moveWatermark, 4500);
+
+    // Anti-Piracy Protections: Right-click, shortcuts, tab-switch blur
+    const wrap = document.getElementById('video-wrap');
+    wrap.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      showAppToast('Right-click disabled for content protection.');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'PrintScreen' || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'S'].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === 'U')) {
+        e.preventDefault();
+        addAuditLog('WATERMARK_TAMPER_ATTEMPT', `Shortcut ${e.key} blocked on player for ${user.studentCode}`, 'warning', user);
+        showAppToast('Shortcut blocked — RV Academy Anti-Piracy.');
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      wrap.classList.toggle('blurred', document.hidden);
+    });
+    // NOTE: Do NOT blur on window.blur because clicking inside the Google Drive iframe
+    // triggers window.blur and prevents students from clicking Play/Pause!
+    document.getElementById('blur-overlay').addEventListener('click', () => wrap.classList.remove('blurred'));
+    window.addEventListener('focus', () => wrap.classList.remove('blurred'));
+
+    renderAll();
+  </script>
+</body>
+</html>
