@@ -142,9 +142,10 @@
 
   <script type="module">
     import { initPublicUI, showToast } from './assets/js/public-ui.js';
-    import { loadDB, saveDB, getAllLessonsForCourse, getSavedReferral, fmtLKR, uid } from './assets/js/data-store.js';
+    import { loadDB, saveLeadToDB, syncPublicSettingsFromSupabase, getAllLessonsForCourse, getSavedReferral, fmtLKR, uid } from './assets/js/data-store.js';
 
     initPublicUI();
+    syncPublicSettingsFromSupabase().catch(() => {});
     const db = loadDB();
     const courses = (db.courses || []).filter(c => c.isPublished !== false);
     const savedRef = getSavedReferral();
@@ -277,11 +278,11 @@
       stepLbl.textContent = 'STEP 1 OF 2 — STUDENT DETAILS';
     });
 
-    document.getElementById('btn-payment-done').addEventListener('click', () => {
+    document.getElementById('btn-payment-done').addEventListener('click', async () => {
       if (!pendingLead) return;
       const method = document.getElementById('en-pay-method').value;
       const freshDb = loadDB();
-      freshDb.leads.unshift({
+      await saveLeadToDB({
         id: uid('lead'),
         fullName: pendingLead.fullName,
         email: pendingLead.email,
@@ -293,7 +294,6 @@
         status: 'payment_done',
         createdAt: new Date().toISOString()
       });
-      saveDB(freshDb);
 
       const lines = [
         'RV Academy — New Course Payment Done ✓',
@@ -307,7 +307,7 @@
         '-------------------------------------',
         'මම payment slip / proof එක මෙතැන attach කරනවා.'
       ];
-      const waNum = freshDb.settings.whatsappNumber || '94771234567';
+      const waNum = freshDb.settings.whatsappNumber || '94765450055';
       const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(lines.join('\n'))}`;
       window.open(waUrl, '_blank', 'noopener');
       showToast('Lead saved! Opening WhatsApp to send details to Admin.');

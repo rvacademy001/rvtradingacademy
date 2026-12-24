@@ -78,7 +78,7 @@
                 <div class="spec-cell"><div class="k">Support Email</div><div class="v mono">support@rvacademy.lk</div></div>
                 <div class="spec-cell"><div class="k">Working Hours</div><div class="v">Mon – Sat, 9:00 AM – 9:00 PM IST</div></div>
               </div>
-              <a id="wa-direct" href="https://wa.me/94771234567" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%;">Chat on WhatsApp →</a>
+              <a id="wa-direct" href="https://wa.me/94765450055" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%;">Chat on WhatsApp →</a>
             </div>
 
             <div class="card">
@@ -115,11 +115,11 @@
 
   <script type="module">
     import { initPublicUI, showToast } from './assets/js/public-ui.js';
-    import { loadDB, saveDB, uid } from './assets/js/data-store.js';
+    import { loadDB, saveContactToDB, uid } from './assets/js/data-store.js';
 
     initPublicUI();
     const db = loadDB();
-    document.getElementById('wa-direct').href = `https://wa.me/${db.settings.whatsappNumber || '94771234567'}`;
+    document.getElementById('wa-direct').href = `https://wa.me/${db.settings.whatsappNumber || '94765450055'}`;
 
     document.querySelectorAll('.acc-trigger').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -129,10 +129,9 @@
       });
     });
 
-    document.getElementById('contact-form').addEventListener('submit', (e) => {
+    document.getElementById('contact-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const fresh = loadDB();
-      fresh.qna.unshift({
+      await saveContactToDB({
         id: uid('qna'),
         source: 'contact',
         senderName: document.getElementById('ct-name').value.trim(),
@@ -145,10 +144,9 @@
         status: 'open',
         createdAt: new Date().toISOString()
       });
-      saveDB(fresh);
       document.getElementById('contact-success').style.display = 'block';
       e.target.reset();
-      showToast('Message sent to Admin Inbox!');
+      showToast('Message sent to Supabase & Admin Inbox!');
     });
   </script>
 </body>

@@ -5,10 +5,11 @@
  * - Mobile nav drawer
  * - Interactive Dark Terminal Risk & Position Size Calculator (Forex + Crypto)
  */
-import { captureReferralFromUrl } from './data-store.js';
+import { captureReferralFromUrl, pullStateFromSupabase } from './data-store.js';
 
 export function initPublicUI() {
   captureReferralFromUrl();
+  pullStateFromSupabase().catch(() => {});
 
   // Mobile menu toggle
   const toggle = document.getElementById('menu-toggle');

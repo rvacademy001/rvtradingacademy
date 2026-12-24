@@ -46,6 +46,20 @@
             </label>
           </section>
 
+          <section class="panel" style="border-color:rgba(16,185,129,0.35);">
+            <div class="panel-head" style="margin-bottom:8px;">
+              <div>
+                <h2 class="panel-title">Supabase Cloud Database Sync</h2>
+                <p class="muted" style="font-size:0.84rem;" id="sb-sync-status">Checking connection...</p>
+              </div>
+              <span class="badge badge-emerald" id="sb-badge">CLOUD</span>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="btn-sb-pull" class="btn btn-ghost btn-sm">↓ Pull Latest from Supabase</button>
+              <button type="button" id="btn-sb-push" class="btn btn-emerald btn-sm">↑ Push Current Data to Supabase</button>
+            </div>
+          </section>
+
           <div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;">
             <button type="button" id="btn-reset-demo" class="btn btn-ghost" style="color:var(--coral);">Reset Local Demo Data</button>
             <button type="submit" class="btn btn-amber" style="padding:11px 24px;">Save Global Settings →</button>
@@ -57,7 +71,8 @@
 
   <script type="module">
     import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
-    import { loadDB, saveDB, addAuditLog, createSeedDB } from '../assets/js/data-store.js';
+    import { loadDB, saveDB, addAuditLog, createSeedDB, pullStateFromSupabase, pushStateToSupabaseNow } from '../assets/js/data-store.js';
+    import { isSupabaseConfigured } from '../assets/js/supabase-client.js';
 
     const admin = requireAuth('admin');
     if (!admin) throw new Error('Unauthorized');
@@ -102,6 +117,38 @@
       saveDB(createSeedDB());
       showAppToast('Demo database reset complete!');
       setTimeout(() => location.reload(), 600);
+    });
+
+    // Supabase Sync Status & Manual Controls
+    const sbStatus = document.getElementById('sb-sync-status');
+    const sbBadge = document.getElementById('sb-badge');
+    if (isSupabaseConfigured()) {
+      sbStatus.textContent = 'Connected to Supabase PostgreSQL — every change auto-syncs across devices.';
+      sbBadge.textContent = 'CONNECTED';
+      sbBadge.className = 'badge badge-emerald';
+    } else {
+      sbStatus.textContent = 'Running in Local Demo Mode (add keys in assets/js/config.js).';
+      sbBadge.textContent = 'LOCAL';
+      sbBadge.className = 'badge badge-amber';
+    }
+
+    document.getElementById('btn-sb-pull').addEventListener('click', async () => {
+      const res = await pullStateFromSupabase();
+      if (res.ok) {
+        showAppToast('Pulled latest data from Supabase!');
+        setTimeout(() => location.reload(), 500);
+      } else {
+        showAppToast('Pull failed — check full_setup.sql was run in Supabase SQL Editor.');
+      }
+    });
+
+    document.getElementById('btn-sb-push').addEventListener('click', async () => {
+      const res = await pushStateToSupabaseNow(loadDB());
+      if (res.ok) {
+        showAppToast('All data pushed to Supabase successfully!');
+      } else {
+        showAppToast('Push failed — run supabase/full_setup.sql in Supabase first.');
+      }
     });
   </script>
 </body>

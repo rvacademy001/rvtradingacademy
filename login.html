@@ -49,7 +49,10 @@
 
   <script type="module">
     import { APP_CONFIG } from './assets/js/config.js';
-    import { loadDB, saveDB, addAuditLog, uid } from './assets/js/data-store.js';
+    import { loadDB, saveDB, pullStateFromSupabase, pushStateToSupabaseNow, addAuditLog, uid } from './assets/js/data-store.js';
+
+    // Pull latest accounts from Supabase so new students created by Admin can log in on any device
+    pullStateFromSupabase().catch(() => {});
 
     const alertEl = document.getElementById('login-alert');
     function showAlert(msg, type = 'coral') {

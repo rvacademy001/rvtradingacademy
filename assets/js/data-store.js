@@ -8,6 +8,121 @@
  * Student LMS, and Admin Panel.
  */
 import { APP_CONFIG } from './config.js';
+import { isSupabaseConfigured, sbInsert, sbSelect, sbUpdate } from './supabase-client.js';
+
+const APP_STATE_ROW_ID = 'rv_academy_main_v1';
+let __pushTimer = null;
+
+export async function pullStateFromSupabase() {
+  if (!isSupabaseConfigured()) return { ok: false, reason: 'not_configured' };
+  try {
+    const { data, error } = await sbSelect('app_state', `select=data,updated_at&id=eq.${APP_STATE_ROW_ID}&limit=1`);
+    if (error) {
+      console.warn('[Supabase pull]', error);
+      return { ok: false, error };
+    }
+    if (data && data[0] && data[0].data && Array.isArray(data[0].data.courses)) {
+      localStorage.setItem(APP_CONFIG.STORAGE_KEY, JSON.stringify(data[0].data));
+      window.dispatchEvent(new CustomEvent('rv-db-synced', { detail: data[0].data }));
+      return { ok: true, updatedAt: data[0].updated_at, seeded: false };
+    }
+    // First-time init: push local seed state up to Supabase so all devices share it
+    const current = loadDB();
+    await pushStateToSupabaseNow(current);
+    return { ok: true, seeded: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+export async function pushStateToSupabaseNow(db) {
+  if (!isSupabaseConfigured()) return { ok: false, reason: 'not_configured' };
+  try {
+    const existing = await sbSelect('app_state', `select=id&id=eq.${APP_STATE_ROW_ID}&limit=1`);
+    if (existing.error) {
+      console.warn('[Supabase push check]', existing.error);
+      return { ok: false, error: existing.error };
+    }
+    const payload = {
+      data: db,
+      updated_at: new Date().toISOString()
+    };
+    if (existing.data && existing.data.length > 0) {
+      const upd = await sbUpdate('app_state', `id=eq.${APP_STATE_ROW_ID}`, payload);
+      return { ok: !upd.error, error: upd.error };
+    } else {
+      const ins = await sbInsert('app_state', { id: APP_STATE_ROW_ID, ...payload });
+      return { ok: !ins.error, error: ins.error };
+    }
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+function schedulePushToSupabase(db) {
+  if (!isSupabaseConfigured()) return;
+  clearTimeout(__pushTimer);
+  __pushTimer = setTimeout(() => {
+    pushStateToSupabaseNow(db).catch(() => {});
+  }, 350);
+}
+
+export async function saveLeadToDB(lead) {
+  const db = loadDB();
+  db.leads.unshift(lead);
+  saveDB(db);
+  if (isSupabaseConfigured()) {
+    const res = await sbInsert('leads', {
+      full_name: lead.fullName,
+      email: lead.email,
+      phone: lead.phone,
+      course_name: lead.courseName,
+      referral_code: lead.referralCode || null,
+      payment_method: lead.paymentMethod || 'Bank Transfer',
+      status: lead.status || 'payment_done'
+    });
+    if (res.error) console.warn('[Supabase leads insert]', res.error);
+  }
+}
+
+export async function saveContactToDB(item) {
+  const db = loadDB();
+  db.qna.unshift(item);
+  saveDB(db);
+  if (isSupabaseConfigured()) {
+    const res = await sbInsert('qna_messages', {
+      source: 'contact',
+      sender_name: item.senderName,
+      sender_email: item.senderEmail,
+      subject: item.subject,
+      message: item.message,
+      status: 'open'
+    });
+    if (res.error) console.warn('[Supabase contact insert]', res.error);
+  }
+}
+
+export async function syncPublicSettingsFromSupabase() {
+  if (!isSupabaseConfigured()) return;
+  const { data } = await sbSelect('settings', 'select=*&limit=1');
+  if (data && data[0]) {
+    const s = data[0];
+    const db = loadDB();
+    db.settings = {
+      ...db.settings,
+      tier1Rate: Number(s.tier1_rate ?? db.settings.tier1Rate),
+      tier2Rate: Number(s.tier2_rate ?? db.settings.tier2Rate),
+      tier3Rate: Number(s.tier3_rate ?? db.settings.tier3Rate),
+      holdDays: Number(s.hold_days ?? db.settings.holdDays),
+      minPayoutLkr: Number(s.min_payout_lkr ?? db.settings.minPayoutLkr),
+      maxDevices: Number(s.max_devices ?? db.settings.maxDevices),
+      maintenanceMode: Boolean(s.maintenance_mode),
+      bankDetails: s.bank_details || db.settings.bankDetails,
+      whatsappNumber: s.whatsapp_number || db.settings.whatsappNumber
+    };
+    localStorage.setItem(APP_CONFIG.STORAGE_KEY, JSON.stringify(db));
+  }
+}
 
 export function extractGDriveFileId(input = '') {
   const s = String(input).trim();
@@ -564,6 +679,7 @@ export function loadDB() {
 
 export function saveDB(db) {
   localStorage.setItem(APP_CONFIG.STORAGE_KEY, JSON.stringify(db));
+  schedulePushToSupabase(db);
 }
 
 export function addAuditLog(action, details, severity = 'info', actor = null) {
@@ -631,6 +747,12 @@ export function captureReferralFromUrl() {
     const db = loadDB();
     db.affiliateClicks[code] = (db.affiliateClicks[code] || 0) + 1;
     saveDB(db);
+    if (isSupabaseConfigured()) {
+      sbInsert('affiliate_clicks', {
+        referral_code: code,
+        landing_path: window.location.pathname
+      }).catch(() => {});
+    }
     return code;
   }
   return localStorage.getItem(APP_CONFIG.REF_KEY) || '';

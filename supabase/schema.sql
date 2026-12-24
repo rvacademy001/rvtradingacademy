@@ -215,7 +215,7 @@ create table if not exists public.settings (
   max_devices integer not null default 1,
   maintenance_mode boolean not null default false,
   bank_details text default 'Commercial Bank | RV Academy | 8001234567 | Colombo Branch',
-  whatsapp_number text default '94771234567',
+  whatsapp_number text default '94765450055',
   updated_at timestamptz not null default now()
 );
 

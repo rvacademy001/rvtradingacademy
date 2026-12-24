@@ -16,13 +16,13 @@ export const APP_CONFIG = {
   tagline: 'Data-Driven Forex & Crypto Trading Education',
   siteUrl: 'https://rvacademy.lk',
   supportEmail: 'support@rvacademy.lk',
-  // Admin WhatsApp number in international format without '+' (e.g., 94771234567)
-  whatsappNumber: '94771234567',
+  // Admin WhatsApp number in international format without '+' (e.g., 94765450055)
+  whatsappNumber: '94765450055',
   workingHours: 'Mon – Sat, 9:00 AM – 9:00 PM IST',
 
   // Supabase connection (leave empty for local demo mode)
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://cmcfdtrhcmigxbvqdqak.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_Q6DjsTefa9sIQgNy-wVXTg_JMCTvXBO',
 
   // Default storage namespace for local demo persistence
   STORAGE_KEY: 'rv_academy_db_v1',

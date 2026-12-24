@@ -5,9 +5,10 @@
  * and Maintenance Mode.
  */
 import { APP_CONFIG } from './config.js';
-import { loadDB, getCurrentUser, logoutUser } from './data-store.js';
+import { loadDB, getCurrentUser, logoutUser, pullStateFromSupabase } from './data-store.js';
 
 export function requireAuth(requiredRole = 'student') {
+  pullStateFromSupabase().catch(() => {});
   const ctx = getCurrentUser();
   if (!ctx) {
     logoutUser();
