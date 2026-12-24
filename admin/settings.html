@@ -65,8 +65,11 @@
             </div>
           </section>
 
-          <div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;">
-            <button type="button" id="btn-reset-demo" class="btn btn-ghost" style="color:var(--coral);">Reset Local Demo Data</button>
+          <div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:center;">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="btn-clear-demo" class="btn btn-coral btn-sm">Clear ALL Demo Data (Start Fresh)</button>
+              <button type="button" id="btn-reset-demo" class="btn btn-ghost btn-sm" style="color:var(--coral);">Restore Demo Seed</button>
+            </div>
             <button type="submit" class="btn btn-amber" style="padding:11px 24px;">Save Global Settings →</button>
           </div>
         </form>
@@ -76,7 +79,7 @@
 
   <script type="module">
     import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
-    import { loadDB, saveDB, addAuditLog, createSeedDB, pullStateFromSupabase, pushStateToSupabaseNow } from '../assets/js/data-store.js';
+    import { loadDB, saveDB, addAuditLog, createSeedDB, createCleanEmptyDB, pullStateFromSupabase, pushStateToSupabaseNow } from '../assets/js/data-store.js';
     import { isSupabaseConfigured } from '../assets/js/supabase-client.js';
 
     const admin = requireAuth('admin');
@@ -117,10 +120,22 @@
       showAppToast('Global settings saved & synced!');
     });
 
-    document.getElementById('btn-reset-demo').addEventListener('click', () => {
-      if (!confirm('Reset all local demo data back to fresh RV Academy seed?')) return;
-      saveDB(createSeedDB());
-      showAppToast('Demo database reset complete!');
+    // Clear ALL Demo Data (keeps only Admin login + current settings + empty course shells)
+    document.getElementById('btn-clear-demo').addEventListener('click', async () => {
+      if (!confirm('Clear ALL demo students, leads, lessons, Q&A, announcements, sales, payouts & logs? (Your Admin login and settings will be kept.)')) return;
+      const clean = createCleanEmptyDB(admin);
+      localStorage.setItem('rv_academy_db_v1', JSON.stringify(clean));
+      await pushStateToSupabaseNow(clean);
+      showAppToast('ALL demo data cleared locally & in Supabase! Starting fresh.');
+      setTimeout(() => location.reload(), 600);
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', async () => {
+      if (!confirm('Restore sample RV Academy demo seed data (local + Supabase)?')) return;
+      const seed = createSeedDB();
+      localStorage.setItem('rv_academy_db_v1', JSON.stringify(seed));
+      await pushStateToSupabaseNow(seed);
+      showAppToast('Demo seed restored locally & in Supabase!');
       setTimeout(() => location.reload(), 600);
     });
 

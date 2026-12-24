@@ -20,6 +20,18 @@
           <strong>Auto-Sync Active:</strong> මෙතැනින් lesson එකක් හෝ course එකක් add/delete කළ ගමන් <code class="mono">index.html</code>, <code class="mono">courses.html</code>, <code class="mono">student/dashboard.html</code>, සහ <code class="mono">student/player.html</code> වල ඉබේම update වෙනවා!
         </div>
 
+        <!-- Add New Module -->
+        <section class="panel">
+          <div class="panel-head"><h2 class="panel-title">+ Add New Module</h2></div>
+          <form id="add-module-form">
+            <div class="grid-3">
+              <div class="field"><label>Course *</label><select id="mod-course" required></select></div>
+              <div class="field" style="grid-column:span 2;"><label>Module Title *</label><input type="text" id="mod-title" required placeholder="e.g. 03 — Order Flow &amp; Execution" /></div>
+            </div>
+            <button type="submit" class="btn btn-emerald btn-sm">+ Add Module &amp; Sync</button>
+          </form>
+        </section>
+
         <!-- Add New Lesson (with Google Drive Auto FILE_ID extractor) -->
         <section class="panel">
           <div class="panel-head"><h2 class="panel-title">+ Add New Lesson (Google Drive Auto-Embed)</h2></div>
@@ -93,11 +105,16 @@
       const db = loadDB();
       const cSel = document.getElementById('ls-course');
       const mSel = document.getElementById('ls-module');
+      const modCourseSel = document.getElementById('mod-course');
       const prevC = cSel.value;
-      cSel.innerHTML = db.courses.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+      const optionsHtml = db.courses.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+      cSel.innerHTML = optionsHtml;
+      if (modCourseSel) modCourseSel.innerHTML = optionsHtml;
       if (prevC && db.courses.some(c => c.id === prevC)) cSel.value = prevC;
       const activeC = db.courses.find(c => c.id === cSel.value) || db.courses[0];
-      mSel.innerHTML = (activeC?.modules || []).map(m => `<option value="${m.id}">${m.title}</option>`).join('');
+      mSel.innerHTML = (activeC?.modules || []).length
+        ? activeC.modules.map(m => `<option value="${m.id}">${m.title}</option>`).join('')
+        : `<option value="">(Add a module first)</option>`;
     }
 
     document.getElementById('ls-course').addEventListener('change', () => {
@@ -119,7 +136,10 @@
           </div>
           ${c.modules.map(m => `
             <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-              <div class="mono text-amber" style="font-size:0.8rem;margin-bottom:6px;">${m.title}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                <div class="mono text-amber" style="font-size:0.8rem;">${m.title}</div>
+                <button class="btn btn-ghost btn-sm" style="color:var(--coral);font-size:0.72rem;" data-del-mod="${m.id}" data-crs="${c.id}">Delete Module</button>
+              </div>
               <div style="display:grid;gap:6px;">
                 ${m.lessons.map(l => `
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:6px;font-size:0.84rem;">
@@ -132,6 +152,22 @@
           `).join('')}
         </div>
       `).join('');
+
+      document.querySelectorAll('[data-del-mod]').forEach(b => {
+        b.addEventListener('click', () => {
+          if (!confirm('Delete this module and all lessons inside it?')) return;
+          const db2 = loadDB();
+          const c = db2.courses.find(x => x.id === b.dataset.crs);
+          if (c) {
+            c.modules = (c.modules || []).filter(m => m.id !== b.dataset.delMod);
+            saveDB(db2);
+            addAuditLog('MODULE_DELETED', `Deleted module from ${c.title}`, 'warning', admin);
+            showAppToast('Module deleted & synced!');
+            populateSelectors();
+            renderCourses();
+          }
+        });
+      });
 
       document.querySelectorAll('[data-del-lsn]').forEach(b => {
         b.addEventListener('click', () => {
@@ -169,6 +205,31 @@
         });
       });
     }
+
+    document.getElementById('add-module-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const db = loadDB();
+      const c = db.courses.find(x => x.id === document.getElementById('mod-course').value);
+      if (!c) return;
+      const title = document.getElementById('mod-title').value.trim();
+      if (!title) return;
+      c.modules = c.modules || [];
+      c.modules.push({
+        id: uid('mod'),
+        title,
+        dripDays: 0,
+        requirePrevQuiz: false,
+        lessons: []
+      });
+      saveDB(db);
+      addAuditLog('MODULE_ADDED', `Added module "${title}" to ${c.title}`, 'info', admin);
+      showAppToast('Module added & synced!');
+      e.target.reset();
+      populateSelectors();
+      document.getElementById('ls-course').value = c.id;
+      document.getElementById('ls-course').dispatchEvent(new Event('change'));
+      renderCourses();
+    });
 
     document.getElementById('add-lesson-form').addEventListener('submit', (e) => {
       e.preventDefault();

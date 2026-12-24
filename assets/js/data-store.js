@@ -661,6 +661,122 @@ export function createSeedDB() {
   };
 }
 
+export function createCleanEmptyDB(keepAdmin = null) {
+  const adminUser = keepAdmin ? { ...keepAdmin } : {
+    id: 'usr_admin',
+    studentCode: 'RVA0001',
+    fullName: 'RV Admin',
+    email: 'admin@rvacademy.lk',
+    phone: '+94 76 545 0055',
+    password: 'admin123',
+    role: 'admin',
+    status: 'active',
+    mustChangePassword: false,
+    enrolledCourseIds: [],
+    completedLessonIds: [],
+    referredBy: null,
+    customCommissionRate: null,
+    activeDeviceId: null,
+    activeDeviceInfo: '',
+    lastLoginAt: new Date().toISOString(),
+    lastIp: '—',
+    expiryDate: '2030-12-31',
+    bankDetails: '',
+    usdtAddress: '',
+    receipts: []
+  };
+
+  const currentSettings = (() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(APP_CONFIG.STORAGE_KEY) || '{}');
+      return raw.settings || null;
+    } catch {
+      return null;
+    }
+  })();
+
+  return {
+    settings: currentSettings || {
+      tier1Rate: 15,
+      tier2Rate: 20,
+      tier3Rate: 25,
+      tier2Threshold: 5,
+      tier3Threshold: 12,
+      holdDays: 14,
+      minPayoutLkr: 5000,
+      maxDevices: 1,
+      maintenanceMode: false,
+      whatsappNumber: APP_CONFIG.whatsappNumber,
+      bankDetails: '',
+      usdtAddress: ''
+    },
+    courses: [
+      {
+        id: 'crs_forex',
+        slug: 'forex-institutional-track',
+        title: 'Forex Institutional Track',
+        titleSi: 'ෆොරෙක්ස් Macro, Sessions & Liquidity පාඨමාලාව',
+        track: 'forex',
+        badge: 'FOREX TRACK',
+        priceLkr: 28000,
+        priceUsd: 95,
+        subtitle: 'London/NY Sessions, Market Structure, Risk Engine & Execution.',
+        description: '',
+        isPublished: true,
+        modules: []
+      },
+      {
+        id: 'crs_crypto',
+        slug: 'crypto-cycles-liquidity',
+        title: 'Crypto Cycles & Liquidity',
+        titleSi: 'ක්‍රිප්ටෝ Cycles, Spot Portfolio & Futures Risk',
+        track: 'crypto',
+        badge: 'CRYPTO TRACK',
+        priceLkr: 32000,
+        priceUsd: 110,
+        subtitle: 'BTC Dominance, Altcoin Cycles, Funding Rates & On-Chain Logic.',
+        description: '',
+        isPublished: true,
+        modules: []
+      },
+      {
+        id: 'crs_combo',
+        slug: 'rv-quant-combo-mastery',
+        title: 'Complete Quant Combo',
+        titleSi: 'Forex + Crypto සම්පූර්ණ Mastery පැකේජය',
+        track: 'combo',
+        badge: 'BEST VALUE',
+        priceLkr: 45000,
+        priceUsd: 155,
+        subtitle: 'Both Forex & Crypto Tracks + Live Q&A + Tools.',
+        description: '',
+        isPublished: true,
+        modules: []
+      }
+    ],
+    users: [adminUser],
+    leads: [],
+    qna: [],
+    announcements: [],
+    softwareDownloads: [],
+    affiliateClicks: {},
+    affiliateSales: [],
+    payoutRequests: [],
+    auditLogs: [
+      {
+        id: uid('log'),
+        actorCode: adminUser.studentCode,
+        actorName: adminUser.fullName,
+        action: 'DEMO_DATA_CLEARED',
+        severity: 'info',
+        details: 'All demo data cleared. Academy initialized with clean state.',
+        ip: '—',
+        createdAt: new Date().toISOString()
+      }
+    ]
+  };
+}
+
 export function loadDB() {
   try {
     const raw = localStorage.getItem(APP_CONFIG.STORAGE_KEY);
