@@ -49,7 +49,7 @@
 
   <script type="module">
     import { APP_CONFIG } from './assets/js/config.js';
-    import { loadDB, saveDB, pullStateFromSupabase, pushStateToSupabaseNow, addAuditLog, uid } from './assets/js/data-store.js';
+    import { loadDB, saveDB, pullStateFromSupabase, addAuditLog, uid } from './assets/js/data-store.js';
     import { initSecurityHardening, checkLoginLockout, recordFailedLogin, clearLoginAttempts } from './assets/js/security.js';
 
     initSecurityHardening({ blockInspect: true, blockContextMenu: true, allowPrint: false });

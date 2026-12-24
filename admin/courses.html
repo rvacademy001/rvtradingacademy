@@ -120,7 +120,10 @@
     document.getElementById('ls-course').addEventListener('change', () => {
       const db = loadDB();
       const c = db.courses.find(x => x.id === document.getElementById('ls-course').value);
-      document.getElementById('ls-module').innerHTML = (c?.modules || []).map(m => `<option value="${m.id}">${m.title}</option>`).join('');
+      const mods = c?.modules || [];
+      document.getElementById('ls-module').innerHTML = mods.length
+        ? mods.map(m => `<option value="${m.id}">${m.title}</option>`).join('')
+        : `<option value="">(Add a module first)</option>`;
     });
 
     function renderCourses() {
@@ -149,7 +152,7 @@
                 `).join('') || `<div class="muted" style="font-size:0.8rem;">No lessons in this module.</div>`}
               </div>
             </div>
-          `).join('')}
+          `).join('') || `<div class="muted" style="font-size:0.84rem;margin-top:8px;">No modules yet — use "+ Add New Module" above to add one.</div>`}
         </div>
       `).join('');
 
@@ -236,7 +239,8 @@
       const db = loadDB();
       const c = db.courses.find(x => x.id === document.getElementById('ls-course').value);
       const m = c?.modules.find(x => x.id === document.getElementById('ls-module').value);
-      if (!c || !m) return;
+      if (!c) { showAppToast('Please select a course.'); return; }
+      if (!m) { showAppToast('Please add a Module first using "+ Add New Module" above!'); return; }
       const gUrl = document.getElementById('ls-gdrive').value.trim();
       const fileId = extractGDriveFileId(gUrl);
 

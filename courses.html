@@ -195,7 +195,7 @@
           <span class="mono muted" style="font-size:0.8rem;">${(c.modules || []).length} Modules • ${getAllLessonsForCourse(c).length} Lessons</span>
         </div>
         <div class="accordion">
-          ${(c.modules || []).map((m, idx) => `
+          ${(c.modules || []).length ? (c.modules || []).map((m, idx) => `
             <div class="acc-item ${idx === 0 ? 'open' : ''}">
               <button type="button" class="acc-trigger">
                 <span>${m.title}</span>
@@ -212,7 +212,7 @@
                 </ul>
               </div>
             </div>
-          `).join('')}
+          `).join('') : `<div style="padding:18px 20px;" class="muted">Modules will be published soon.</div>`}
         </div>
       </div>
     `).join('');

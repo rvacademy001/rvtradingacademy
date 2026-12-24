@@ -125,18 +125,22 @@
       if (!confirm('Clear ALL demo students, leads, lessons, Q&A, announcements, sales, payouts & logs? (Your Admin login and settings will be kept.)')) return;
       const clean = createCleanEmptyDB(admin);
       localStorage.setItem('rv_academy_db_v1', JSON.stringify(clean));
-      await pushStateToSupabaseNow(clean);
-      showAppToast('ALL demo data cleared locally & in Supabase! Starting fresh.');
-      setTimeout(() => location.reload(), 600);
+      const res = await pushStateToSupabaseNow(clean);
+      if (res.ok) {
+        showAppToast('ALL demo data cleared locally & in Supabase!');
+      } else {
+        showAppToast('Cleared locally! (Run supabase/full_setup.sql to sync Supabase.)');
+      }
+      setTimeout(() => location.reload(), 700);
     });
 
     document.getElementById('btn-reset-demo').addEventListener('click', async () => {
       if (!confirm('Restore sample RV Academy demo seed data (local + Supabase)?')) return;
       const seed = createSeedDB();
       localStorage.setItem('rv_academy_db_v1', JSON.stringify(seed));
-      await pushStateToSupabaseNow(seed);
-      showAppToast('Demo seed restored locally & in Supabase!');
-      setTimeout(() => location.reload(), 600);
+      const res = await pushStateToSupabaseNow(seed);
+      showAppToast(res.ok ? 'Demo seed restored locally & in Supabase!' : 'Demo seed restored locally.');
+      setTimeout(() => location.reload(), 700);
     });
 
     // Supabase Sync Status & Manual Controls
@@ -190,7 +194,7 @@
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsed = JSON.parse(String(reader.result));
           if (!Array.isArray(parsed.courses) || !Array.isArray(parsed.users)) {
@@ -198,10 +202,11 @@
             return;
           }
           if (!confirm('Restore all RV Academy data from this backup file?')) return;
-          saveDB(parsed);
+          localStorage.setItem('rv_academy_db_v1', JSON.stringify(parsed));
+          await pushStateToSupabaseNow(parsed);
           addAuditLog('BACKUP_RESTORED', `Restored data from ${file.name}`, 'warning', admin);
           showAppToast('Backup restored & synced to Supabase!');
-          setTimeout(() => location.reload(), 600);
+          setTimeout(() => location.reload(), 700);
         } catch {
           showAppToast('Failed to read JSON backup file.');
         }
