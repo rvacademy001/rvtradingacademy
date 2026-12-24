@@ -83,6 +83,7 @@
   <script type="module">
     import { requireAuth, renderAppShell } from '../assets/js/auth-guard.js';
     import { loadDB, fmtLKR } from '../assets/js/data-store.js';
+    import { escapeHTML } from '../assets/js/security.js';
 
     const user = requireAuth('admin');
     if (!user) throw new Error('Unauthorized');
@@ -121,12 +122,12 @@
 
     document.getElementById('recent-leads-body').innerHTML = (db.leads || []).map(l => `
       <tr>
-        <td><strong>${l.fullName}</strong></td>
-        <td class="mono muted" style="font-size:0.8rem;">${l.phone}<br>${l.email}</td>
-        <td>${l.courseName}</td>
-        <td class="mono">${l.referralCode || '—'}</td>
-        <td>${l.paymentMethod || '—'}</td>
-        <td><span class="badge ${l.status === 'payment_done' ? 'badge-emerald' : 'badge-amber'}">${l.status}</span></td>
+        <td><strong>${escapeHTML(l.fullName)}</strong></td>
+        <td class="mono muted" style="font-size:0.8rem;">${escapeHTML(l.phone)}<br>${escapeHTML(l.email)}</td>
+        <td>${escapeHTML(l.courseName)}</td>
+        <td class="mono">${escapeHTML(l.referralCode || '—')}</td>
+        <td>${escapeHTML(l.paymentMethod || '—')}</td>
+        <td><span class="badge ${l.status === 'payment_done' ? 'badge-emerald' : 'badge-amber'}">${escapeHTML(l.status)}</span></td>
       </tr>
     `).join('') || `<tr><td colspan="6" class="muted">No leads yet.</td></tr>`;
   </script>

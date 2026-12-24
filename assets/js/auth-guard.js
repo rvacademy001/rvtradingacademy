@@ -5,9 +5,24 @@
  * and Maintenance Mode.
  */
 import { APP_CONFIG } from './config.js';
-import { loadDB, getCurrentUser, logoutUser, pullStateFromSupabase } from './data-store.js';
+import { loadDB, getCurrentUser, logoutUser, pullStateFromSupabase, addAuditLog } from './data-store.js';
+import { escapeHTML, initSecurityHardening } from './security.js';
 
 export function requireAuth(requiredRole = 'student') {
+  const isCertPage = window.location.pathname.includes('certificate.html');
+  initSecurityHardening({
+    blockInspect: true,
+    blockContextMenu: true,
+    allowPrint: isCertPage,
+    onTamper: (key) => {
+      try {
+        const ctxNow = getCurrentUser();
+        if (ctxNow?.user) {
+          addAuditLog('INSPECT_SHORTCUT_BLOCKED', `Blocked key "${key}" on ${window.location.pathname}`, 'warning', ctxNow.user);
+        }
+      } catch {}
+    }
+  });
   pullStateFromSupabase().catch(() => {});
   const ctx = getCurrentUser();
   if (!ctx) {
@@ -46,6 +61,20 @@ export function requireAuth(requiredRole = 'student') {
   if (requiredRole === 'admin' && user.role !== 'admin') {
     window.location.href = '../student/dashboard.html';
     return null;
+  }
+
+  // Session Idle Timeout (30 minutes of inactivity -> auto logout)
+  if (!window.__rvIdleGuardStarted) {
+    window.__rvIdleGuardStarted = true;
+    const IDLE_MS = 30 * 60 * 1000;
+    let idleTimer = setTimeout(() => logoutUser('idle_timeout'), IDLE_MS);
+    const resetIdle = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => logoutUser('idle_timeout'), IDLE_MS);
+    };
+    ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(ev =>
+      document.addEventListener(ev, resetIdle, { passive: true })
+    );
   }
 
   return user;
@@ -109,8 +138,8 @@ export function renderAppShell({ role, activePage, title, user }) {
         <a href="../courses.html" class="side-link"><span>↗ Courses Page</span></a>
       </nav>
       <div class="sidebar-footer">
-        <div style="font-size:0.84rem;font-weight:600;">${user?.fullName || 'User'}</div>
-        <div class="mono muted" style="font-size:0.72rem;margin-bottom:10px;">${user?.studentCode || ''} • ${user?.email || ''}</div>
+        <div style="font-size:0.84rem;font-weight:600;">${escapeHTML(user?.fullName || 'User')}</div>
+        <div class="mono muted" style="font-size:0.72rem;margin-bottom:10px;">${escapeHTML(user?.studentCode || '')} • ${escapeHTML(user?.email || '')}</div>
         <button id="btn-logout-global" class="btn btn-ghost btn-sm" style="width:100%;">Logout</button>
       </div>
     `;

@@ -49,14 +49,19 @@
           <section class="panel" style="border-color:rgba(16,185,129,0.35);">
             <div class="panel-head" style="margin-bottom:8px;">
               <div>
-                <h2 class="panel-title">Supabase Cloud Database Sync</h2>
+                <h2 class="panel-title">Supabase Cloud Sync &amp; Off-Site Backups</h2>
                 <p class="muted" style="font-size:0.84rem;" id="sb-sync-status">Checking connection...</p>
               </div>
               <span class="badge badge-emerald" id="sb-badge">CLOUD</span>
             </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
               <button type="button" id="btn-sb-pull" class="btn btn-ghost btn-sm">↓ Pull Latest from Supabase</button>
               <button type="button" id="btn-sb-push" class="btn btn-emerald btn-sm">↑ Push Current Data to Supabase</button>
+              <button type="button" id="btn-backup-dl" class="btn btn-amber btn-sm">⬇ Download Off-Site Backup (.json)</button>
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+                ⬆ Restore Backup (.json)
+                <input type="file" id="inp-backup-restore" accept="application/json" style="display:none;" />
+              </label>
             </div>
           </section>
 
@@ -149,6 +154,44 @@
       } else {
         showAppToast('Push failed — run supabase/full_setup.sql in Supabase first.');
       }
+    });
+
+    // Off-Site JSON Backup Download
+    document.getElementById('btn-backup-dl').addEventListener('click', () => {
+      const data = JSON.stringify(loadDB(), null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rv-academy-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      addAuditLog('BACKUP_EXPORTED', 'Admin downloaded off-site JSON backup.', 'info', admin);
+      showAppToast('Off-site backup (.json) downloaded! Save to Google Drive.');
+    });
+
+    // Restore from Off-Site JSON Backup
+    document.getElementById('inp-backup-restore').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed.courses) || !Array.isArray(parsed.users)) {
+            showAppToast('Invalid backup file format.');
+            return;
+          }
+          if (!confirm('Restore all RV Academy data from this backup file?')) return;
+          saveDB(parsed);
+          addAuditLog('BACKUP_RESTORED', `Restored data from ${file.name}`, 'warning', admin);
+          showAppToast('Backup restored & synced to Supabase!');
+          setTimeout(() => location.reload(), 600);
+        } catch {
+          showAppToast('Failed to read JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
     });
   </script>
 </body>

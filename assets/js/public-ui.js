@@ -6,8 +6,10 @@
  * - Interactive Dark Terminal Risk & Position Size Calculator (Forex + Crypto)
  */
 import { captureReferralFromUrl, pullStateFromSupabase } from './data-store.js';
+import { initSecurityHardening } from './security.js';
 
 export function initPublicUI() {
+  initSecurityHardening({ blockInspect: true, blockContextMenu: true, allowPrint: true });
   captureReferralFromUrl();
   pullStateFromSupabase().catch(() => {});
 

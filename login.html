@@ -50,6 +50,9 @@
   <script type="module">
     import { APP_CONFIG } from './assets/js/config.js';
     import { loadDB, saveDB, pullStateFromSupabase, pushStateToSupabaseNow, addAuditLog, uid } from './assets/js/data-store.js';
+    import { initSecurityHardening, checkLoginLockout, recordFailedLogin, clearLoginAttempts } from './assets/js/security.js';
+
+    initSecurityHardening({ blockInspect: true, blockContextMenu: true, allowPrint: false });
 
     // Pull latest accounts from Supabase so new students created by Admin can log in on any device
     pullStateFromSupabase().catch(() => {});
@@ -69,10 +72,20 @@
       showAlert('ඔබගේ account එක තාවකාලිකව suspend කර ඇත. Support අමතන්න.', 'coral');
     } else if (reason === 'maintenance') {
       showAlert('RV Academy LMS එක දැනට Maintenance Mode එකේ පවතී. කරුණාකර සුළු වේලාවකින් නැවත උත්සාහ කරන්න.', 'amber');
+    } else if (reason === 'idle_timeout') {
+      showAlert('මිනිත්තු 30 ක් අක්‍රීයව (inactive) තිබූ නිසා ඔබගේ ආරක්ෂාව වෙනුවෙන් session එක logout විය.', 'amber');
     }
 
     document.getElementById('login-form').addEventListener('submit', (e) => {
       e.preventDefault();
+
+      // Brute-force lockout check
+      const lock = checkLoginLockout();
+      if (lock.locked) {
+        showAlert(`වැරදි login උත්සාහයන් වැඩි නිසා තාවකාලිකව lock කර ඇත. තත්පර ${lock.remainingSec} කින් නැවත උත්සාහ කරන්න.`, 'coral');
+        return;
+      }
+
       const idVal = document.getElementById('lg-id').value.trim().toLowerCase();
       const pwVal = document.getElementById('lg-pw').value;
 
@@ -82,9 +95,17 @@
       );
 
       if (!user || user.password !== pwVal) {
-        showAlert('වැරදි Email/Student Code හෝ Password එකක්. නැවත පරීක්ෂා කරන්න.', 'coral');
+        const fail = recordFailedLogin();
+        addAuditLog('FAILED_LOGIN', `Failed login attempt (${fail.count}/${fail.max}) for identifier "${idVal}"`, fail.locked ? 'danger' : 'warning');
+        if (fail.locked) {
+          showAlert(`උත්සාහයන් ${fail.max} ක් වැරදුණු නිසා මිනිත්තු 2 කට lock කරන ලදී.`, 'coral');
+        } else {
+          showAlert(`වැරදි Email/Student Code හෝ Password එකක්. (උත්සාහය ${fail.count}/${fail.max})`, 'coral');
+        }
         return;
       }
+
+      clearLoginAttempts();
 
       if (user.status === 'suspended' && user.role !== 'admin') {
         showAlert('මෙම student account එක suspend කර ඇත. Support අමතන්න.', 'coral');

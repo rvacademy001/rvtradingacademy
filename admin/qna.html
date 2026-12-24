@@ -36,6 +36,7 @@
   <script type="module">
     import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
     import { loadDB, saveDB } from '../assets/js/data-store.js';
+    import { escapeHTML } from '../assets/js/security.js';
 
     const admin = requireAuth('admin');
     if (!admin) throw new Error('Unauthorized');
@@ -50,17 +51,17 @@
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <div>
-              <span class="badge ${q.source === 'contact' ? 'badge-cobalt' : 'badge-amber'}">${q.source}</span>
-              <strong style="margin-left:8px;">${q.subject || 'Question'}</strong>
-              <div class="mono muted" style="font-size:0.74rem;margin-top:2px;">From: ${q.senderName} (${q.senderEmail || '—'}) ${q.lessonTitle ? `• Lesson: ${q.lessonTitle}` : ''}</div>
+              <span class="badge ${q.source === 'contact' ? 'badge-cobalt' : 'badge-amber'}">${escapeHTML(q.source)}</span>
+              <strong style="margin-left:8px;">${escapeHTML(q.subject || 'Question')}</strong>
+              <div class="mono muted" style="font-size:0.74rem;margin-top:2px;">From: ${escapeHTML(q.senderName)} (${escapeHTML(q.senderEmail || '—')}) ${q.lessonTitle ? `• Lesson: ${escapeHTML(q.lessonTitle)}` : ''}</div>
             </div>
-            <span class="badge ${q.status === 'answered' ? 'badge-emerald' : 'badge-coral'}">${q.status}</span>
+            <span class="badge ${q.status === 'answered' ? 'badge-emerald' : 'badge-coral'}">${escapeHTML(q.status)}</span>
           </div>
-          <p style="font-size:0.9rem;margin-bottom:12px;">${q.message}</p>
-          ${q.reply ? `<div style="padding:10px;background:rgba(16,185,129,0.08);border-left:2px solid var(--emerald);font-size:0.86rem;margin-bottom:10px;"><strong class="text-emerald">Your Reply:</strong> ${q.reply}</div>` : ''}
+          <p style="font-size:0.9rem;margin-bottom:12px;">${escapeHTML(q.message)}</p>
+          ${q.reply ? `<div style="padding:10px;background:rgba(16,185,129,0.08);border-left:2px solid var(--emerald);font-size:0.86rem;margin-bottom:10px;"><strong class="text-emerald">Your Reply:</strong> ${escapeHTML(q.reply)}</div>` : ''}
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input type="text" data-reply-input="${q.id}" placeholder="Type reply..." value="${q.reply || ''}" style="flex:1;min-width:220px;background:var(--surface);border:1px solid var(--border-strong);border-radius:6px;padding:8px 12px;color:var(--text);" />
-            <button class="btn btn-amber btn-sm" data-send-reply="${q.id}">Send Reply</button>
+            <input type="text" data-reply-input="${escapeHTML(q.id)}" placeholder="Type reply..." value="${escapeHTML(q.reply || '')}" style="flex:1;min-width:220px;background:var(--surface);border:1px solid var(--border-strong);border-radius:6px;padding:8px 12px;color:var(--text);" />
+            <button class="btn btn-amber btn-sm" data-send-reply="${escapeHTML(q.id)}">Send Reply</button>
           </div>
         </div>
       `).join('') || `<p class="muted">No messages matching this filter.</p>`;

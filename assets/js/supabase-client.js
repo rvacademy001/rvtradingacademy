@@ -32,13 +32,12 @@ export async function sbSelect(table, query = 'select=*') {
       headers: getHeaders()
     });
     if (!res.ok) {
-      const msg = await res.text();
-      return { data: null, error: msg || `HTTP ${res.status}` };
+      return { data: null, error: `Request failed (${res.status})` };
     }
     const data = await res.json();
     return { data, error: null };
-  } catch (err) {
-    return { data: null, error: err.message || 'Network error' };
+  } catch {
+    return { data: null, error: 'Network unavailable' };
   }
 }
 
@@ -53,13 +52,12 @@ export async function sbInsert(table, row, { returning = false } = {}) {
       body: JSON.stringify(row)
     });
     if (!res.ok) {
-      const msg = await res.text();
-      return { data: null, error: msg || `HTTP ${res.status}` };
+      return { data: null, error: `Request failed (${res.status})` };
     }
     const data = returning ? await res.json() : true;
     return { data, error: null };
-  } catch (err) {
-    return { data: null, error: err.message || 'Network error' };
+  } catch {
+    return { data: null, error: 'Network unavailable' };
   }
 }
 
@@ -72,12 +70,11 @@ export async function sbUpdate(table, matchQuery, patch) {
       body: JSON.stringify(patch)
     });
     if (!res.ok) {
-      const msg = await res.text();
-      return { data: null, error: msg || `HTTP ${res.status}` };
+      return { data: null, error: `Request failed (${res.status})` };
     }
     return { data: true, error: null };
-  } catch (err) {
-    return { data: null, error: err.message || 'Network error' };
+  } catch {
+    return { data: null, error: 'Network unavailable' };
   }
 }
 
@@ -89,11 +86,10 @@ export async function sbDelete(table, matchQuery) {
       headers: getHeaders({ Prefer: 'return=minimal' })
     });
     if (!res.ok) {
-      const msg = await res.text();
-      return { data: null, error: msg || `HTTP ${res.status}` };
+      return { data: null, error: `Request failed (${res.status})` };
     }
     return { data: true, error: null };
-  } catch (err) {
-    return { data: null, error: err.message || 'Network error' };
+  } catch {
+    return { data: null, error: 'Network unavailable' };
   }
 }

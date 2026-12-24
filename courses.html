@@ -77,16 +77,16 @@
       <form id="enroll-form">
         <div class="field">
           <label>Full Name / සම්පූර්ණ නම *</label>
-          <input type="text" id="en-name" required placeholder="e.g. Kasun Perera" />
+          <input type="text" id="en-name" required minlength="2" maxlength="120" placeholder="e.g. Kasun Perera" />
         </div>
         <div class="form-grid">
           <div class="field">
             <label>Email Address *</label>
-            <input type="email" id="en-email" required placeholder="you@example.com" />
+            <input type="email" id="en-email" required maxlength="160" placeholder="you@example.com" />
           </div>
           <div class="field">
             <label>WhatsApp / Phone *</label>
-            <input type="tel" id="en-phone" required placeholder="+94 77 123 4567" />
+            <input type="tel" id="en-phone" required minlength="7" maxlength="30" placeholder="+94 76 545 0055" />
           </div>
         </div>
         <div class="field">
@@ -95,7 +95,7 @@
         </div>
         <div class="field">
           <label>Referral Code (Optional / රෙෆරල් කෝඩ්)</label>
-          <input type="text" id="en-ref" placeholder="e.g. RVA0042" class="mono" />
+          <input type="text" id="en-ref" maxlength="20" placeholder="e.g. RVA0042" class="mono" />
           <div class="muted" style="font-size:0.75rem;margin-top:4px;">Referral link එකකින් ආවා නම් මේක auto-fill වෙනවා.</div>
         </div>
         <button type="submit" class="btn btn-cobalt btn-lg" style="width:100%;">Payment Options →</button>

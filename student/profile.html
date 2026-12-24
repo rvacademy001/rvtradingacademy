@@ -52,6 +52,7 @@
   <script type="module">
     import { requireAuth, renderAppShell, showAppToast } from '../assets/js/auth-guard.js';
     import { loadDB, saveDB, addAuditLog, fmtLKR } from '../assets/js/data-store.js';
+    import { isStrongPassword } from '../assets/js/security.js';
 
     const user = requireAuth('student');
     if (!user) throw new Error('Unauthorized');
@@ -97,6 +98,10 @@
       }
       if (newP !== cfmP) {
         showAppToast('New passwords do not match.');
+        return;
+      }
+      if (!isStrongPassword(newP)) {
+        showAppToast('Use 8+ chars with uppercase, lowercase & a number (strong password).');
         return;
       }
       u.password = newP;
